@@ -3,12 +3,18 @@ import Redis from 'ioredis';
 import { Pool } from 'pg';
 import { StoredDecision, loadLatestDecision } from './decision-store';
 
+/** Time-to-live (5 minutes) for cached decision payloads in Redis. */
 export const DECISION_TTL_SECONDS = 300;
+/** Time-to-live (24 hours) for per-request cache generation counters. */
 export const GENERATION_TTL_SECONDS = 86_400;
+/** Lease duration (30 seconds) for distributed per-request triage locks. */
 export const LOCK_TTL_MS = 30_000;
 
+/** Redis key storing the JSON-serialized latest decision for a request. */
 export const decisionKey = (requestId: string) => `request:${requestId}:decision`;
+/** Redis key storing the monotonic generation counter used to fence stale cache fills. */
 export const generationKey = (requestId: string) => `request:${requestId}:gen`;
+/** Redis key storing the owner token of an active triage lock. */
 export const lockKey = (requestId: string) => `triage_lock:${requestId}`;
 
 /** A cached copy of the latest decision row; it keeps the source id and the refresh time. */
@@ -19,17 +25,23 @@ export interface CachedDecision {
   signals: unknown;
   decided_by: string;
   is_override: boolean;
-  decided_at: string; // ISO time of the decision row
-  source_id: string; // the change request id
-  refreshed_at: string; // ISO time when this cache entry was written
+  /** ISO-8601 timestamp when the decision row was created in PostgreSQL. */
+  decided_at: string;
+  /** Change request UUID (`change_request.id`). */
+  source_id: string;
+  /** ISO-8601 timestamp when this cache entry was serialized. */
+  refreshed_at: string;
 }
 
+/** Result of a cache-aside decision lookup indicating whether Redis or PostgreSQL served the row. */
 export interface DecisionRead {
   decision: CachedDecision | null;
   source: 'cache' | 'postgres';
-  cached: boolean; // true when the entry is in the cache (served from it, or published by this read)
+  /** `true` if the entry is currently in Redis (either hit directly or published on miss). */
+  cached: boolean;
 }
 
+/** Converts a PostgreSQL `StoredDecision` row into a JSON-ready `CachedDecision` payload. */
 export function toCachedDecision(stored: StoredDecision): CachedDecision {
   return {
     verdict: stored.verdict,
@@ -60,11 +72,15 @@ const INVALIDATE_SCRIPT = `
   redis.call('del', KEYS[2])
   return 1`;
 
+/** Reads the current cache generation for `requestId` (defaults to `'0'` when unset). */
 export async function readGeneration(redis: Redis, requestId: string): Promise<string> {
   return (await redis.get(generationKey(requestId))) ?? '0';
 }
 
-/** Returns false when an invalidation happened after `generation` was read: the entry is not published. */
+/**
+ * Atomically writes `entry` into Redis only if `requestId`'s generation still matches `generation`.
+ * Returns `false` when a concurrent invalidation occurred after `generation` was read.
+ */
 export async function fillDecisionCache(
   redis: Redis,
   requestId: string,
@@ -83,7 +99,10 @@ export async function fillDecisionCache(
   return published === 1;
 }
 
-/** Cache-aside read: Redis first, PostgreSQL on a miss, then a fenced fill with a TTL. */
+/**
+ * Cache-aside decision lookup: checks Redis first, falls back to PostgreSQL on a miss,
+ * and populates Redis via a generation-fenced write with a `DECISION_TTL_SECONDS` expiry.
+ */
 export async function getDecision(
   redis: Redis,
   pool: Pool,
@@ -105,7 +124,10 @@ export async function getDecision(
   return { decision: entry, source: 'postgres', cached };
 }
 
-/** Call this in every path that changes the decision, AFTER the database commit. */
+/**
+ * Atomically increments the request's generation counter and deletes its cached decision.
+ * Must be called AFTER the PostgreSQL transaction commits on every decision-mutating path.
+ */
 export async function invalidateDecision(redis: Redis, requestId: string): Promise<void> {
   await redis.eval(
     INVALIDATE_SCRIPT,
@@ -116,15 +138,15 @@ export async function invalidateDecision(redis: Redis, requestId: string): Promi
   );
 }
 
+/** Outcome of a best-effort post-commit cache invalidation attempt. */
 export interface InvalidationOutcome {
   ok: boolean;
   error?: string;
 }
 
 /**
- * For paths where the database change is already committed: a cache failure must not look like
- * a failed operation. Recovery is idempotent: call invalidateDecision again; the TTL bounds
- * how long a stale entry can live anyway.
+ * Non-throwing wrapper around `invalidateDecision` for post-commit code paths.
+ * Ensures a transient Redis failure never surfaces as a failed database transaction.
  */
 export async function tryInvalidateDecision(
   redis: Redis,
@@ -138,7 +160,7 @@ export async function tryInvalidateDecision(
   }
 }
 
-/** Drops every cached decision and generation. Always safe: the cache is rebuilt on demand. */
+/** Scans and deletes all cached decision entries and generation counters in Redis. */
 export async function clearDecisionCache(redis: Redis): Promise<number> {
   let deleted = 0;
   for (const pattern of ['request:*:decision', 'request:*:gen']) {
@@ -150,7 +172,10 @@ export async function clearDecisionCache(redis: Redis): Promise<number> {
   return deleted;
 }
 
-/** Returns an owner token when the lock was acquired, null when someone else holds it. */
+/**
+ * Attempts to acquire a mutually exclusive triage lock for `requestId` (`LOCK_TTL_MS`).
+ * Returns a unique owner UUID token on success, or `null` if another worker holds the lock.
+ */
 export async function acquireTriageLock(redis: Redis, requestId: string): Promise<string | null> {
   const token = randomUUID();
   const ok = await redis.set(lockKey(requestId), token, 'PX', LOCK_TTL_MS, 'NX');
