@@ -7,7 +7,7 @@ CREATE TYPE request_type     AS ENUM ('FEATURE','BUG','UI_UX','CONTENT','TECHNIC
 CREATE TYPE request_priority AS ENUM ('LOW','MEDIUM','HIGH','CRITICAL');
 
 -- NEEDS_TRIAGE: new request, not yet reviewed by the team
--- NEEDS_ACTION: the team has reviewed the request, but no decision has been made yet
+-- NEEDS_ACTION: the team has reviewed the request, but no decision has been made yet or the dev team overrides the system's decision
 -- IN_SPRINT: the request has been approved and is in the current sprint
 -- APPROVED: the request has been approved and is in the backlog
 -- SCOPE_CREEP: the request has been approved, but the team has identified scope creep and needs to renegotiate with the client
