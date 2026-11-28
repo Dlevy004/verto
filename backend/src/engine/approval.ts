@@ -1,8 +1,7 @@
 import Redis from 'ioredis';
 import { Pool } from 'pg';
-import { invalidateDecision } from './decision-cache';
-import { INSERT_DECISION_SQL, decisionParams } from './decision-store';
 import { tryInvalidateDecision } from './decision-cache';
+import { INSERT_DECISION_SQL, decisionParams } from './decision-store';
 
 export class RequestNotFoundError extends Error {
   constructor(readonly requestId: string) {
