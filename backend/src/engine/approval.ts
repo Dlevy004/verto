@@ -3,6 +3,7 @@ import { Pool } from 'pg';
 import { tryInvalidateDecision } from './decision-cache';
 import { INSERT_DECISION_SQL, decisionParams } from './decision-store';
 
+/** Thrown when the target change request UUID does not exist in PostgreSQL. */
 export class RequestNotFoundError extends Error {
   constructor(readonly requestId: string) {
     super(`Change request not found: ${requestId}`);
@@ -10,6 +11,7 @@ export class RequestNotFoundError extends Error {
   }
 }
 
+/** Thrown when a change request is not in an approvable workflow state (`NEEDS_TRIAGE` or `NEEDS_ACTION`). */
 export class NotApprovableError extends Error {
   constructor(
     readonly requestId: string,
@@ -20,6 +22,7 @@ export class NotApprovableError extends Error {
   }
 }
 
+/** Thrown when the monthly `retainer_budget` was concurrently modified (`version` mismatch). */
 export class VersionConflictError extends Error {
   constructor(
     readonly expectedVersion: number,
@@ -30,6 +33,7 @@ export class VersionConflictError extends Error {
   }
 }
 
+/** Thrown when the monthly `retainer_budget` lacks enough `remaining_hours` to cover the request. */
 export class InsufficientHoursError extends Error {
   constructor(
     readonly requestedHours: number,
@@ -40,30 +44,37 @@ export class InsufficientHoursError extends Error {
   }
 }
 
+/** Parameters required to manually approve a change request and reserve retainer hours. */
 export interface ApproveInput {
   requestId: string;
   budgetId: string;
-  expectedVersion: number; // the budget version the approver saw
-  hours: number; // the effort estimate the approver confirmed (multiple of 0.5)
+  /** Optimistic-locking version of `retainer_budget` observed by the approver. */
+  expectedVersion: number;
+  /** Confirmed effort estimate in hours (must be a positive multiple of `0.5`). */
+  hours: number;
   userId: string;
 }
 
+/** Outcome returned after a manual approval commits to PostgreSQL. */
 export interface ApproveResult {
   requestId: string;
   hours: number;
   remainingHours: number;
   version: number;
+  /** `true` when the manual approval overrode a non-`IN_SCOPE` engine verdict. */
   isOverride: boolean;
 }
-
-const APPROVABLE_STATUSES = ['NEEDS_TRIAGE', 'NEEDS_ACTION'];
+// If these values of the change_request.status are, the system marks the request as approvable
+const APPROVABLE_STATUSES = new Set(['NEEDS_TRIAGE', 'NEEDS_ACTION']);
 
 /**
- * Approves a request in one transaction. The retainer budget is protected by optimistic
- * locking: the UPDATE only matches the version the approver saw and enough remaining hours.
+ * Approves a change request inside a single ACID transaction:
+ * 1. Acquires a pessimistic `FOR UPDATE` row lock on `change_request` to prevent duplicate approvals.
+ * 2. Deducts hours from `retainer_budget` using optimistic locking (`version = expectedVersion`).
+ * 3. Persists the `hours_reservation`, `MANUAL_APPROVAL` decision revision, `APPROVED` status, and `audit_log`.
  */
 export async function approveRequest(pool: Pool, input: ApproveInput): Promise<ApproveResult> {
-  if (!(input.hours > 0) || (input.hours * 2) % 1 !== 0) {
+  if (input.hours <= 0 || (input.hours * 2) % 1 !== 0) {
     throw new RangeError('hours must be a positive multiple of 0.5');
   }
 
@@ -78,7 +89,7 @@ export async function approveRequest(pool: Pool, input: ApproveInput): Promise<A
     );
     const request = req.rows[0];
     if (!request) throw new RequestNotFoundError(input.requestId);
-    if (!APPROVABLE_STATUSES.includes(request.status)) {
+    if (!APPROVABLE_STATUSES.has(request.status)) {
       throw new NotApprovableError(input.requestId, request.status);
     }
 
@@ -172,14 +183,14 @@ export async function approveRequest(pool: Pool, input: ApproveInput): Promise<A
   }
 }
 
-/** Approves, then drops the cached decision of the request (after the commit). */
+/** Approves, then drops the cached (Redis) decision of the request (after the commit). */
 export interface ApproveAndRefreshResult extends ApproveResult {
   cacheInvalidated: boolean;
   cacheError?: string;
 }
 
 /**
- * Approves, then drops the cached decision of the request (after the commit).
+ * Commits the manual approval in PostgreSQL and then invalidates the cached decision in Redis.
  * A cache failure is reported in the result, it never turns a committed approval into an error.
  * Recovery: call invalidateDecision again; do NOT repeat the approval.
  */
@@ -191,6 +202,6 @@ export async function approveAndRefreshCache(
   const result = await approveRequest(pool, input);
   const invalidation = await tryInvalidateDecision(redis, input.requestId);
   // Note: other open requests of the project may now exceed the remaining hours;
-  // re-triaging them is a separate step (not part of this change).
+  // re-triaging them is a separate step.
   return { ...result, cacheInvalidated: invalidation.ok, cacheError: invalidation.error };
 }
