@@ -1,5 +1,6 @@
 import { Pool } from 'pg';
 
+/** Represents a saved decision row loaded from PostgreSQL. */
 export interface StoredDecision {
   id: string;
   request_id: string;
@@ -12,23 +13,26 @@ export interface StoredDecision {
   created_at: Date;
 }
 
+/** Input data needed to save a new decision revision. */
 export interface NewDecision {
   requestId: string;
   verdict: string;
   reasonCodes: string[];
   signals: unknown;
-  decidedBy: string; // 'ENGINE' or a user id
+  /** Who made the decision: `'ENGINE'` or a user ID. */
+  decidedBy: string;
   isOverride?: boolean;
 }
 
+/** Metadata returned after a new decision row is inserted. */
 export interface SavedDecision {
   id: string;
   revision: number;
   created_at: Date;
 }
 
-// The next revision is computed in the same statement. It is only race-free while the
-// caller holds the request row lock (FOR UPDATE); UNIQUE (request_id, revision) is the safety net.
+// Calculates the next revision number inside the INSERT query.
+// Safe from race conditions only when the caller holds the request row lock (FOR UPDATE).
 export const INSERT_DECISION_SQL = `
   INSERT INTO decision
     (request_id, revision, verdict, reason_codes, signals, decided_by, is_override)
@@ -39,6 +43,7 @@ export const INSERT_DECISION_SQL = `
   )
   RETURNING id, revision, created_at`;
 
+/** Builds the ordered parameter array for `INSERT_DECISION_SQL`. */
 export const decisionParams = (d: NewDecision): unknown[] => [
   d.requestId,
   d.verdict,
@@ -49,10 +54,10 @@ export const decisionParams = (d: NewDecision): unknown[] => [
 ];
 
 /**
- * Inserts a decision under the request row lock (the same lock the approval transaction takes),
- * so all decisions of one request are serialized.
- * With expectedRevision set, the write is fenced: it only happens when that revision is still
- * the latest one, otherwise the evaluation is stale and null is returned.
+ * Inserts a new decision while holding a lock on the `change_request` row
+ * (the same lock used by `approval.ts`), so writes for one request happen one by one.
+ * If `expectedRevision` is given, it only saves when that revision is still the latest;
+ * otherwise the data is outdated and the function returns `null`.
  */
 async function insertDecision(
   pool: Pool,
@@ -86,12 +91,15 @@ async function insertDecision(
   }
 }
 
-/** Unconditional save (used by demos and tools). */
+/** Saves a decision without checking the current revision (used in demos and scripts). */
 export async function saveDecision(pool: Pool, decision: NewDecision): Promise<SavedDecision> {
   return (await insertDecision(pool, decision, null)) as SavedDecision;
 }
 
-/** Fenced save: returns null when a newer decision exists than the one the evaluation was based on. */
+/**
+ * Saves a decision only if no newer revision was added since `baseRevision`.
+ * Returns `null` if another decision won the race.
+ */
 export function saveDecisionIfCurrent(
   pool: Pool,
   decision: NewDecision,
@@ -100,7 +108,7 @@ export function saveDecisionIfCurrent(
   return insertDecision(pool, decision, baseRevision);
 }
 
-/** 0 when the request has no decision yet. */
+/** Returns the latest revision number for a request, or `0` if no decision exists yet. */
 export async function loadLatestRevision(pool: Pool, requestId: string): Promise<number> {
   const r = await pool.query<{ revision: number }>(
     'SELECT COALESCE(MAX(revision), 0)::int AS revision FROM decision WHERE request_id = $1',
@@ -109,7 +117,7 @@ export async function loadLatestRevision(pool: Pool, requestId: string): Promise
   return r.rows[0].revision;
 }
 
-/** The decision table is append-only: the highest revision is the valid decision. */
+/** Loads the most recent decision row for a request (highest revision number). */
 export async function loadLatestDecision(
   pool: Pool,
   requestId: string,
