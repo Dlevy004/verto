@@ -4,6 +4,7 @@ export interface ProjectTemplate {
   key: string;
   title: string;
   description: string;
+  frozen: string[];
   modules: Partial<Record<ModuleKind, string[]>>;
   dependencies: string[]; // 'A>B' = A függ B-től
 }
@@ -42,6 +43,7 @@ export const COMPANIES: [string, string][] = [
 export const TEMPLATES: ProjectTemplate[] = [
   {
     key: 'webshop',
+    frozen: ['InventoryService'],
     title: 'E-Commerce Redesign',
     description:
       'Modernizing core checkout flows and user OAuth. Integrated with Next.js, Stripe, and a headless catalog.',
@@ -82,6 +84,7 @@ export const TEMPLATES: ProjectTemplate[] = [
   },
   {
     key: 'mobile-api',
+    frozen: ['PaymentsAPI'],
     title: 'Mobile App API Integration',
     description:
       'Developing secure B2B endpoints, user profile management, and PostgreSQL database logic.',
@@ -119,6 +122,7 @@ export const TEMPLATES: ProjectTemplate[] = [
   },
   {
     key: 'analytics',
+    frozen: ['BillingService'],
     title: 'Analytics Dashboard',
     description:
       'Building reporting dashboards, data ingestion pipelines, and subscription billing.',
@@ -157,6 +161,7 @@ export const TEMPLATES: ProjectTemplate[] = [
   },
   {
     key: 'booking',
+    frozen: ['PaymentService'],
     title: 'Booking Platform',
     description:
       'Online appointment booking with provider calendars, payments, and SMS reminders.',
