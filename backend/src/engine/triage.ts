@@ -4,14 +4,19 @@ import { acquireTriageLock, releaseTriageLock, tryInvalidateDecision } from './d
 import { loadLatestRevision, saveDecisionIfCurrent } from './decision-store';
 import { EngineDeps, Evaluation, evaluateRequest, loadRequestInput } from './signals';
 
+/** Dependencies needed to run the full triage workflow across all five databases. */
 export interface TriageDeps extends EngineDeps {
   mongo: Db;
   redis: Redis;
 }
 
+/** Possible results of a triage run for one change request. */
 export type TriageOutcome =
-  | { status: 'busy' } // another triage run holds the lock
-  | { status: 'superseded' } // a newer decision (manual approval or another triage) won the race
+  /** Another worker is already checking this request. */
+  | { status: 'busy' }
+  /** A newer decision (for example, a manual approval) was saved while this check was running. */
+  | { status: 'superseded' }
+  /** The engine finished the check and saved a new decision revision. */
   | {
       status: 'decided';
       decisionId: string;
@@ -21,11 +26,11 @@ export type TriageOutcome =
     };
 
 /**
- * Lock -> evaluate the five stores -> fenced save -> invalidate the cache -> unlock.
+ * Runs the full automated check for one change request:
+ * Lock -> read all five databases -> save safely -> clear cache -> unlock.
  *
- * The Redis lock only avoids duplicate work. Correctness comes from the fenced save: the
- * decision is written only if no other decision (a manual approval, a newer triage run, or a
- * run that took over after this lock expired) was added since this evaluation started.
+ * The Redis lock only stops duplicate work. Data safety comes from `saveDecisionIfCurrent`:
+ * it saves the decision only if no newer decision was added since this run started.
  */
 export async function triageRequest(deps: TriageDeps, requestId: string): Promise<TriageOutcome> {
   const token = await acquireTriageLock(deps.redis, requestId);
@@ -42,7 +47,7 @@ export async function triageRequest(deps: TriageDeps, requestId: string): Promis
         requestId,
         verdict: evaluation.result.verdict,
         reasonCodes: evaluation.result.reasonCodes,
-        // keep the thresholds next to the signals: needed to explain and to tune decisions later
+        // Save the thresholds next to the signals so we can explain and tune decisions later
         signals: { signals: evaluation.signals, detail: evaluation.detail, config: deps.config },
         decidedBy: 'ENGINE',
       },
