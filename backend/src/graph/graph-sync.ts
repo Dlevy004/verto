@@ -7,8 +7,8 @@ export type CypherRunner = (
 ) => Promise<unknown>;
 
 /**
- * Atomic Neo4j transaction wrapper: if any statement inside `work` throws,
- * all changes roll back and the previous graph state remains untouched.
+* Neo4j write transaction wrapper: if a statement inside `work` throws, that attempt
+ * rolls back, and `executeWrite` may retry transient errors until an attempt commits.
  */
 export type CypherTransaction = <T>(
   work: (run: CypherRunner) => Promise<T>,
@@ -31,7 +31,7 @@ async function readSnapshot(pool: Pool, projectIds?: string[]) {
   const params = scoped ? [projectIds] : [];
   const client = await pool.connect();
   try {
-    // freezes the current state of the DB, when the transaction started
+    // Freezes a consistent snapshot of the DB on the first query in this transaction
     // BEGIN: open an isolated "workspace" / transaction
     await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const modules = await client.query(
@@ -89,8 +89,8 @@ async function readSnapshot(pool: Pool, projectIds?: string[]) {
 /**
  * Rebuilds the derived Neo4j dependency graph from PostgreSQL.
  *
- * - When `projectIds` is provided, only those projects' subgraphs are replaced;
- *   otherwise all `:Module` and `:Request` nodes are rebuilt globally.
+ * - When `projectIds` is provided, those projects' nodes and outgoing edges are replaced
+ *   (any incoming cross-project edges pointing to those nodes are also removed);
  * - Executes all Neo4j writes inside a single `CypherTransaction` using batched `UNWIND`.
  */
 export async function syncGraph(
@@ -101,7 +101,7 @@ export async function syncGraph(
   const snap = await readSnapshot(pool, projectIds);
 
   await runTx(async (run) => {
-    // 1) delete existing nodes - and their edges - for the given projects (or all nodes if no projectIds)
+    // 1) Delete existing Module and Request nodes (and their edges) for the given projects, or all Module/Request nodes if no projectIds
     if (projectIds !== undefined) {
       await run('MATCH (n) WHERE n.project_id IN $ids DETACH DELETE n', {
         ids: projectIds,
