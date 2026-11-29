@@ -21,8 +21,8 @@ export interface DuplicateHit {
 const toVector = (v: number[]) => `[${v.join(',')}]`;
 
 /**
- * Queries PostgreSQL (`pgvector`) for the top-`k` (default: 5) contract passages closest to `vec`,
- * joining `contract_passage` metadata (its description and category like INCLUDED or EXCLUDED) in a single SQL statement.
+ * Queries PostgreSQL (`pgvector`) for the top-`k` contract passages closest to `vec` (`ENGINE_CONFIG.topK` defaults to `5`),
+ * joining `contract_passage` metadata (`kind` such as `INCLUDED` or `EXCLUDED`, `category`, and `text`) in a single SQL query.
  */
 export async function searchPassagesPg(
   pool: Pool,
@@ -114,7 +114,7 @@ export async function searchDuplicatePg(
 /**
  * Queries Qdrant for the closest prior change request by scanning ranked candidates
  * page-by-page (`PAGE_SIZE = 10`) and validating creation timestamp and active status
- * against PostgreSQL until the first eligible match is found.
+ * against PostgreSQL until the first eligible match is found (stops after scanning up to 1,000 candidates).
  */
 export async function searchDuplicateQdrant(
   pool: Pool,
