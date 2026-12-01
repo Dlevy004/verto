@@ -7,3 +7,4 @@ results/tmp
 *.tsbuildinfo
 coverage
 .cache/
+results/latest.*

@@ -35,6 +35,7 @@ export interface RequestInput {
   createdAt: Date;
   /** Extracted from MongoDB `request_payloads.fields.regression_of_delivered`. */
   regressionOfDelivered: boolean;
+  remainingHoursOverride?: number;
 }
 
 /** External clients and configuration injected into `evaluateRequest`. */
@@ -140,7 +141,7 @@ export async function evaluateRequest(deps: EngineDeps, input: RequestInput): Pr
   const modules = graphRows as { id: string; name: string; frozen: boolean }[];
   const frozen = modules.filter((m) => m.frozen === true);
   const budget = budgetRows.rows[0] ?? null;
-  const remainingHours = budget?.remaining_hours ?? 0;
+  const remainingHours = input.remainingHoursOverride ?? budget?.remaining_hours ?? 0;
 
   const signals: DecisionSignals = {
     type: input.type,

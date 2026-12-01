@@ -1,0 +1,20 @@
+{"id":"pl-01","project":"Acme","title":"Apple Pay at checkout","body":"Customers should be able to pay with Apple Pay on the checkout page.","relevant":[1,2]}
+{"id":"pl-02","project":"Acme","title":"Filter the category page","body":"Shoppers want to hide products that are out of stock when they browse a category.","relevant":[3]}
+{"id":"pl-03","project":"Acme","title":"Sign in with Google","body":"Let customers sign in to their account with their Google account.","relevant":[4]}
+{"id":"pl-04","project":"Acme","title":"Shop apps for phones","body":"We need native apps for iPhone and Android that mirror the web shop.","relevant":[13]}
+{"id":"pl-05","project":"Acme","title":"Show prices in pounds","body":"Prices should also be shown in British pounds, with the checkout in pounds.","relevant":[14]}
+{"id":"pl-06","project":"FitLife","title":"Rotate refresh tokens","body":"A refresh token must be replaced by a new one every time it is used.","relevant":[2]}
+{"id":"pl-07","project":"FitLife","title":"Workout history endpoint","body":"Create an endpoint that returns the workout history of a user.","relevant":[1]}
+{"id":"pl-08","project":"FitLife","title":"Notify users about new plans","body":"Send a push notification to users when their trainer publishes a new training plan.","relevant":[4]}
+{"id":"pl-09","project":"FitLife","title":"Real-time messaging","body":"Users and trainers want to message each other in real time inside the app.","relevant":[14]}
+{"id":"pl-10","project":"FitLife","title":"Document the API","body":"Every endpoint needs to be described on the public API documentation site.","relevant":[5]}
+{"id":"pl-11","project":"Global","title":"Traffic sources chart","body":"Add a pie chart that shows the traffic sources of the last month to the dashboard.","relevant":[1,9]}
+{"id":"pl-12","project":"Global","title":"Spreadsheet export","body":"Users want to export a report so they can open it in a spreadsheet.","relevant":[2]}
+{"id":"pl-13","project":"Global","title":"View-only colleagues","body":"Account owners want to invite colleagues and give them view-only access to reports.","relevant":[5,10]}
+{"id":"pl-14","project":"Global","title":"Revenue prediction","body":"Predict the revenue of the next quarter with a machine learning model.","relevant":[14]}
+{"id":"pl-15","project":"Global","title":"Company sign-in","body":"Employees should sign in with their company Google accounts.","relevant":[6]}
+{"id":"pl-16","project":"Northwind","title":"Appointment reminders","body":"Customers should get a text message the day before their appointment.","relevant":[4]}
+{"id":"pl-17","project":"Northwind","title":"Vacation days","body":"Providers need to mark their vacation days in the calendar.","relevant":[2]}
+{"id":"pl-18","project":"Northwind","title":"Apple Calendar for providers","body":"Providers asked for support for Apple Calendar.","relevant":[16]}
+{"id":"pl-19","project":"Northwind","title":"Move a booking","body":"Customers should be able to move their booking to another day.","relevant":[6]}
+{"id":"pl-20","project":"Northwind","title":"Discount code for new customers","body":"Offer a ten percent discount code on the first booking of a new customer.","relevant":[15]}

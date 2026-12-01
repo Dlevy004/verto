@@ -253,7 +253,10 @@ async function main() {
       ][]) {
         for (const name of names) {
           const id = uuidv5(`module:${slug}:${name}`);
-          const frozen = faker.datatype.boolean({ probability: 0.1 });
+          // The draw is kept (and ignored) so the random sequence of the rest of the seed
+          // does not change; the frozen modules are curated per template instead.
+          faker.datatype.boolean({ probability: 0.1 });
+          const frozen = tpl.frozen.includes(name);
           moduleIds.set(name, id);
           frozenByName.set(name, frozen);
           await client.query(
