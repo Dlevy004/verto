@@ -71,7 +71,7 @@ export interface LoadedFixtures {
 
 /**
  * Reads a `.jsonl` fixture file once as raw bytes, computes its SHA-256 hash,
- * and parses each non-empty line as JSON from the exact same buffer.
+ * and parses each non-empty line as JSON while preserving physical line numbers.
  */
 function readFixture<T>(file: string): LoadedFixture<T> {
     const raw = readFileSync(resolve(TESTS_DIR, file));
@@ -79,12 +79,13 @@ function readFixture<T>(file: string): LoadedFixture<T> {
     const records = raw
         .toString('utf8')
         .split(/\r?\n/)
-        .filter((line) => line.trim() !== '')
-        .map((line, i) => {
+        .map((line, i) => ({ line, lineNo: i + 1 }))
+        .filter(({ line }) => line.trim() !== '')
+        .map(({ line, lineNo }) => {
             try {
                 return JSON.parse(line) as T;
             } catch {
-                throw new Error(`${file}, line ${i + 1}: invalid JSON`);
+                throw new Error(`${file}, line ${lineNo}: invalid JSON`);
             }
         });
     return { file, hash, records };

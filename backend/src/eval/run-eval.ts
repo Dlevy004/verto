@@ -69,7 +69,7 @@ export interface DecisionReport {
     reasonAccuracy: number;
     confusion: Record<Verdict, Record<Verdict, number>>;
     byRule: { reason: string; total: number; correct: number }[];
-    /** Share of cases where pgvector and Qdrant return the same top-1 contract passage. */
+    /** Share of cases where pgvector and Qdrant return the same non-empty top-1 contract passage. */
     vectorStoreAgreement: number;
     cases: CaseResult[];
 }
@@ -100,7 +100,7 @@ export async function runDecisionEval(
 
         const ev = await evaluateRequest(deps, input);
         const shadow = (ev.detail.vector as { shadow: { sameTop1: boolean } }).shadow;
-        if (shadow.sameTop1) agreeing++;
+        if (ev.signals.scopePassageId !== null && shadow.sameTop1) agreeing++;
 
         const actual = { verdict: ev.result.verdict, reason: ev.result.reasonCodes[0] };
         results.push({
