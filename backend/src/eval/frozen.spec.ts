@@ -1,6 +1,9 @@
 import { PASSAGES } from '../scripts/data/passages';
 import { COMPANIES, ProjectTemplate, TEMPLATES } from '../scripts/data/templates';
-import { fixtureHashes, loadDecisionCases, loadDuplicatePairs, loadPassageLabels } from './frozen';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { FIXTURE_FILES, TESTS_DIR, loadFixtures } from './frozen';
 
 const REASON_TO_VERDICT: Record<string, string> = {
   DUPLICATE: 'REJECTED',
@@ -37,7 +40,7 @@ function affectedModules(tpl: ProjectTemplate, touched: string[]): Set<string> {
 }
 
 describe('decision cases', () => {
-  const cases = loadDecisionCases();
+  const { decisionCases: cases } = loadFixtures();
 
   it('has 30 cases with unique ids', () => {
     expect(cases).toHaveLength(30);
@@ -113,7 +116,7 @@ describe('decision cases', () => {
 });
 
 describe('passage labels', () => {
-  const labels = loadPassageLabels();
+  const { passageLabels: labels } = loadFixtures();
 
   it('has 20 labelled requests with unique ids', () => {
     expect(labels).toHaveLength(20);
@@ -135,7 +138,7 @@ describe('passage labels', () => {
 });
 
 describe('duplicate pairs', () => {
-  const pairs = loadDuplicatePairs();
+  const { duplicatePairs: pairs } = loadFixtures();
 
   it('has 25 pairs: 12 duplicates and 13 non-duplicates', () => {
     expect(pairs).toHaveLength(25);
@@ -146,8 +149,18 @@ describe('duplicate pairs', () => {
 
 describe('fixture hashes', () => {
   it('are available for every fixture file', () => {
-    const hashes = fixtureHashes();
+    const { hashes } = loadFixtures();
     expect(Object.keys(hashes)).toHaveLength(3);
     for (const hash of Object.values(hashes)) expect(hash).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('match the bytes of the files', () => {
+    const { hashes } = loadFixtures();
+    for (const file of Object.values(FIXTURE_FILES)) {
+      const expected = createHash('sha256')
+        .update(readFileSync(resolve(TESTS_DIR, file)))
+        .digest('hex');
+      expect(hashes[file]).toBe(expected);
+    }
   });
 });
