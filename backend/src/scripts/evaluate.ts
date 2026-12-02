@@ -36,6 +36,8 @@ async function main() {
         throw new Error('The run name may only contain lowercase letters, digits and dashes');
     }
     const jsonPath = resolve(RESULTS_DIR, `${name}.json`);
+    // Read the frozen tests once, before anything is evaluated. The report reuses these hashes.
+    const fixtures = loadFixtures();
     if (name === 'baseline' && existsSync(jsonPath)) {
         throw new Error(
             'results/baseline.json already exists. The baseline is the pre-tuning reference: ' +
@@ -68,14 +70,11 @@ async function main() {
         const loaded = loadFixtures();
 
         const decisions = await runDecisionEval(
-            { pool, qdrant, read: neo.read, config: ENGINE_CONFIG, primaryVector: 'pgvector' },
-            loaded.decisionCases.records,
+        { pool, qdrant, read: neo.read, config: ENGINE_CONFIG, primaryVector: 'pgvector' },
+        fixtures.decisionCases,
         );
-        const retrieval = await runRetrievalEval(pool, qdrant, loaded.passageLabels.records);
-        const duplicates = await runDuplicateEval(
-            loaded.duplicatePairs.records,
-            ENGINE_CONFIG.thetaDup,
-        );
+        const retrieval = await runRetrievalEval(pool, qdrant, fixtures.passageLabels);
+        const duplicates = await runDuplicateEval(fixtures.duplicatePairs, ENGINE_CONFIG.thetaDup);
 
         const status = git(['status', '--porcelain']);
         const report: EvalReport = {
@@ -88,11 +87,7 @@ async function main() {
             embeddingModel: EMBEDDING_MODEL,
             primaryVector: 'pgvector',
             config: ENGINE_CONFIG,
-            fixtures: {
-                [loaded.decisionCases.file]: loaded.decisionCases.hash,
-                [loaded.passageLabels.file]: loaded.passageLabels.hash,
-                [loaded.duplicatePairs.file]: loaded.duplicatePairs.hash,
-            },
+            fixtures: fixtures.hashes,
             dataset,
             decisions,
             retrieval,
