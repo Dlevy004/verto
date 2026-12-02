@@ -248,34 +248,36 @@ export interface DuplicateReport {
 }
 
 /**
- * Evaluates duplicate request detection across frozen request pairs.
- * Keeps full floating-point precision during threshold checks and rounds only for display.
+ * Scores every labelled pair by cosine similarity and measures the duplicate detection:
+ * at the configured threshold and over a sweep of thresholds.
  */
 export async function runDuplicateEval(
-    pairs: DuplicatePair[],
-    thetaDup: number,
+  pairs: DuplicatePair[],
+  thetaDup: number,
 ): Promise<DuplicateReport> {
-    const vectors = await embed(pairs.flatMap((p) => [textOf(p.a), textOf(p.b)]));
+  const vectors = await embed(pairs.flatMap((p) => [textOf(p.a), textOf(p.b)]));
 
-    // The vectors are normalized, so the dot product is the cosine similarity.
-    const scored: (ScoredPair & { note: string })[] = pairs.map((p, i) => ({
-        id: p.id,
-        sim: dot(vectors[2 * i], vectors[2 * i + 1]),
-        duplicate: p.duplicate,
-        note: p.note,
-    }));
+  // The vectors are normalized, so the dot product is the cosine similarity.
+  // The raw value is kept for the classification: rounding could move a pair over the threshold.
+  const scored: (ScoredPair & { note: string })[] = pairs.map((p, i) => ({
+    id: p.id,
+    sim: dot(vectors[2 * i], vectors[2 * i + 1]),
+    duplicate: p.duplicate,
+    note: p.note,
+  }));
 
-    const sweep = sweepThresholds(scored);
-    const bestF1 = sweep.reduce((best, s) => (s.f1 > best.f1 ? s : best), sweep[0]);
+  const sweep = sweepThresholds(scored);
+  const bestF1 = sweep.reduce((best, s) => (s.f1 > best.f1 ? s : best), sweep[0]);
 
-    return {
-        pairs: scored.length,
-        configuredThreshold: thetaDup,
-        atConfiguredThreshold: evaluateThreshold(scored, thetaDup),
-        bestF1,
-        sweep,
-        misclassified: scored
-            .filter((p) => (p.sim >= thetaDup) !== p.duplicate)
-            .map(({ id, sim, duplicate, note }) => ({ id, sim: r4(sim), duplicate, note })),
-    };
+  return {
+    pairs: scored.length,
+    configuredThreshold: thetaDup,
+    atConfiguredThreshold: evaluateThreshold(scored, thetaDup),
+    bestF1,
+    sweep,
+    // Rounding is only for display.
+    misclassified: scored
+      .filter((p) => p.sim >= thetaDup !== p.duplicate)
+      .map(({ id, sim, duplicate, note }) => ({ id, sim: r4(sim), duplicate, note })),
+  };
 }
