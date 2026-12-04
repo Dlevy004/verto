@@ -19,7 +19,8 @@
     "engine:smoke": "pnpm --filter backend engine:smoke",
     "demo:pg-concurrency": "pnpm --filter backend demo:pg-concurrency",
     "demo:redis": "pnpm --filter backend demo:redis",
-    "evaluate": "pnpm --filter backend evaluate"
+    "evaluate": "pnpm --filter backend evaluate",
+    "tune": "pnpm --filter backend tune"
   },
   "keywords": [],
   "author": "",
