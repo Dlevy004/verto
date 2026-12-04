@@ -18,6 +18,7 @@ import {
   score,
   search,
   sensitivity,
+  pickStrictScope
 } from '../eval/tuning';
 import { createNeo4j } from './neo4j-runner';
 
@@ -25,9 +26,18 @@ import { createNeo4j } from './neo4j-runner';
 const RESULTS_DIR = resolve(__dirname, '../../../results');
 
 // The searched values. The exclusion threshold also has the "off" value.
-const SCOPES = range(0.3, 0.65, 0.01);
+const SCOPES = range(0.2, 0.65, 0.01);
 const EXCLUDES = [...range(0.25, 0.6, 0.01), EXCLUSION_OFF];
 const DUP_CANDIDATES = [0.6, 0.65, 0.7, 0.75, 0.8];
+
+/**
+ * The duplicate threshold of the decision engine. The labelled pairs alone prefer 0.64, but on
+ * the decision cases that value rejects two legitimate requests as duplicates (dc-04, dc-09).
+ * Counted over both test sets, both choices make about the same number of errors, so the cost
+ * of an error decides: a wrongly rejected request is worse than a missed duplicate, which a
+ * developer still sees. The choice from the pairs is only reported.
+ */
+const THETA_DUP = 0.75;
 
 /** The parts of results/baseline.json that the tuning needs. */
 interface BaselineFile {
@@ -111,15 +121,16 @@ async function main() {
 
     // 2) The duplicate threshold is chosen on the labelled pairs.
     const duplicate = pickDuplicateThreshold(await scoreDuplicatePairs(fixtures.duplicatePairs));
-    const thetaDup = duplicate.chosen.threshold;
+    const thetaDup = THETA_DUP;
+    const pairsAtUsed = duplicate.sweep.find((s) => s.threshold === THETA_DUP);
     const base = { ...BASELINE_CONFIG, thetaDup };
 
     // 3) Grid search for the scope and the exclusion threshold.
-    const found = search(collected, base, SCOPES, EXCLUDES);
+    const found = search(collected, base, SCOPES, EXCLUDES, pickStrictScope);
     const tuned = { ...base, ...found.chosen };
 
     // 4) Checks: leave-one-out estimate, sensitivity and the duplicate interaction.
-    const loo = leaveOneOut(collected, base, SCOPES, EXCLUDES);
+    const loo = leaveOneOut(collected, base, SCOPES, EXCLUDES, pickStrictScope);
     const sens = sensitivity(collected, base, found.chosen);
     const interaction = dupInteraction(
       collected,
@@ -127,6 +138,7 @@ async function main() {
       [...new Set([...DUP_CANDIDATES, thetaDup])].sort((a, b) => a - b),
       SCOPES,
       EXCLUDES,
+      pickStrictScope
     );
     const inSample = scoreDecisions(collected, tuned);
     const remaining = collected.filter((c) => !isCorrect(c, tuned));
@@ -135,10 +147,10 @@ async function main() {
     const total = collected.length;
     console.log(`\nBaseline: ${baselineScore}/${total} correct reasons`);
     console.log(
-      `\nDuplicate threshold (labelled pairs): ${thetaDup} ` +
-        `(F1 ${duplicate.chosen.f1.toFixed(3)}, precision ${duplicate.chosen.precision.toFixed(3)}, ` +
-        `recall ${duplicate.chosen.recall.toFixed(3)}); best F1 on ${duplicate.plateau.length} thresholds ` +
-        `from ${duplicate.plateau[0].threshold} to ${duplicate.plateau[duplicate.plateau.length - 1].threshold}`,
+      `\nDuplicate threshold: ${thetaDup} (fixed, see THETA_DUP). On the labelled pairs it gives ` +
+        `precision ${pairsAtUsed?.precision.toFixed(3)}, recall ${pairsAtUsed?.recall.toFixed(3)}. ` +
+        `The pairs alone would choose ${duplicate.chosen.threshold} ` +
+        `(F1 ${duplicate.chosen.f1.toFixed(3)}).`,
     );
     console.log(
       `\nGrid search: ${found.evaluated} combinations, best ${found.bestScore}/${total} correct reasons, ` +
@@ -212,7 +224,8 @@ async function main() {
         step: 0.01,
       },
       duplicate: {
-        chosen: duplicate.chosen,
+        used: THETA_DUP,
+        pairsOptimum: duplicate.chosen,
         plateau: [duplicate.plateau[0].threshold, duplicate.plateau[duplicate.plateau.length - 1].threshold],
         sweep: duplicate.sweep,
       },
