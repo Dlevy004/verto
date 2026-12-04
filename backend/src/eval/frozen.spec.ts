@@ -162,4 +162,8 @@ describe('fixture hashes', () => {
       expect(hashes[file]).toBe(expected);
     }
   });
+
+  it('are the same for Windows and Unix line endings', () => {
+    expect(hashFixtureText('a\r\nb\r\n')).toBe(hashFixtureText('a\nb\n'));
+  });
 });
