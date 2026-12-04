@@ -80,7 +80,17 @@ export function renderMarkdown(r: EvalReport): string {
     failures.length === 0
       ? 'None.'
       : mdTable(
-          ['case', 'expected', 'actual', 'scope sim', 'scope kind', 'dup sim', 'blockers', 'est / left (h)'],
+          [
+            'case',
+            'expected',
+            'actual',
+            'scope sim',
+            'scope kind',
+            'exclude sim',
+            'dup sim',
+            'blockers',
+            'est / left (h)',
+          ],
           failures.map((c) => [
             c.id,
             `${c.expected.verdict} / ${c.expected.reason}`,
