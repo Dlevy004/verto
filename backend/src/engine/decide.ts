@@ -98,12 +98,14 @@ export function decide(s: DecisionSignals, cfg: DecisionConfig): DecisionResult 
     return { verdict: 'IN_SCOPE', reasonCodes: ['WARRANTY_BUG'] };
   }
 
-  // 3) Contract alignment: low similarity or explicit exclusion indicates scope creep
+  // 3) the contract excludes this kind of work explicitly
+  if (isExcluded(s, cfg)) {
+    return { verdict: 'SCOPE_CREEP', reasonCodes: ['EXCLUDED_BY_CONTRACT'] };
+  }
+
+  // 4) the contract does not cover the request at all
   if (s.scopeSim === null || s.scopeSim < cfg.thetaScope) {
     return { verdict: 'SCOPE_CREEP', reasonCodes: ['OUT_OF_SCOPE'] };
-  }
-  if (s.scopeKind === 'EXCLUDED') {
-    return { verdict: 'SCOPE_CREEP', reasonCodes: ['EXCLUDED_BY_CONTRACT'] };
   }
 
   // 5) the estimate is more than the hours left in the retainer
