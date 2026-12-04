@@ -8,14 +8,14 @@ import { CollectedCase, collectCaseSignals } from './collect';
 import { projectRef } from './fixture-refs';
 import { DecisionCase, DuplicatePair, PassageLabel } from './frozen';
 import {
-    ScoredPair,
-    ThresholdResult,
-    confusionMatrix,
-    evaluateThreshold,
-    mean,
-    recallAtK,
-    reciprocalRank,
-    sweepThresholds,
+  ScoredPair,
+  ThresholdResult,
+  confusionMatrix,
+  evaluateThreshold,
+  mean,
+  recallAtK,
+  reciprocalRank,
+  sweepThresholds,
 } from './metrics';
 
 /** All possible decision verdicts in fixed display order. */
@@ -41,7 +41,7 @@ const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
 
 // ---------------------------------------------------------------- decisions
 
-/** Evaluation outcome and extracted signals for a single frozen decision test case. */
+/** The result of one decision test case. */
 export interface CaseResult {
     id: string;
     expected: { verdict: Verdict; reason: ReasonCode };
