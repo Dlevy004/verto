@@ -6,6 +6,7 @@ import {
   leaveOneOut,
   pickCenter,
   pickDuplicateThreshold,
+  pickStrictScope,
   range,
   score,
   search,
@@ -143,5 +144,17 @@ describe('pickDuplicateThreshold', () => {
     expect(choice.chosen.f1).toBe(1);
     expect(choice.plateau).toHaveLength(21); // 0.50 ... 0.70
     expect(choice.chosen.threshold).toBeCloseTo(0.6);
+  });
+});
+
+describe('pickStrictScope', () => {
+  it('chooses the strictest scope threshold and the middle exclusion threshold for it', () => {
+    const chosen = pickStrictScope([
+      { thetaScope: 0.3, thetaExclude: 0.4 },
+      { thetaScope: 0.38, thetaExclude: 0.4 },
+      { thetaScope: 0.38, thetaExclude: 0.44 },
+      { thetaScope: 0.38, thetaExclude: 0.48 },
+    ]);
+    expect(chosen).toEqual({ thetaScope: 0.38, thetaExclude: 0.44 });
   });
 });
