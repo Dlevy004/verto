@@ -1,10 +1,11 @@
 import { QdrantClient } from '@qdrant/js-client-rest';
 import { Pool } from 'pg';
 import { embed } from '../embeddings/embedder';
-import { ReasonCode, Verdict } from '../engine/decide';
-import { EngineDeps, RequestInput, evaluateRequest } from '../engine/signals';
+import { DecisionConfig, ReasonCode, Verdict, decide } from '../engine/decide';
+import { EngineDeps } from '../engine/signals';
 import { searchPassagesPg, searchPassagesQdrant } from '../vectors/vector-search';
-import { moduleId, projectRef } from './fixture-refs';
+import { CollectedCase, collectCaseSignals } from './collect';
+import { projectRef } from './fixture-refs';
 import { DecisionCase, DuplicatePair, PassageLabel } from './frozen';
 import {
     ScoredPair,
