@@ -114,6 +114,7 @@ async function main() {
                     actual: `${c.actual.verdict} / ${c.actual.reason}`,
                     scopeSim: c.signals.scopeSim,
                     scopeKind: c.signals.scopeKind,
+                    excludeSim: c.signals.excludeSim,
                     dupSim: c.signals.dupSim,
                     blockers: c.signals.blockers,
                     est: c.signals.estHours,
