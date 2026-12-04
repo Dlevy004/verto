@@ -243,23 +243,32 @@ export interface DuplicateReport {
 }
 
 /**
- * Scores every labelled pair by cosine similarity and measures the duplicate detection:
- * at the configured threshold and over a sweep of thresholds.
+ * Scores every labelled pair with its cosine similarity.
+ * The raw value is kept: rounding could move a pair over a threshold.
  */
-export async function runDuplicateEval(
+export async function scoreDuplicatePairs(
   pairs: DuplicatePair[],
-  thetaDup: number,
-): Promise<DuplicateReport> {
+): Promise<(ScoredPair & { note: string })[]> {
   const vectors = await embed(pairs.flatMap((p) => [textOf(p.a), textOf(p.b)]));
 
   // The vectors are normalized, so the dot product is the cosine similarity.
-  // The raw value is kept for the classification: rounding could move a pair over the threshold.
-  const scored: (ScoredPair & { note: string })[] = pairs.map((p, i) => ({
+  return pairs.map((p, i) => ({
     id: p.id,
     sim: dot(vectors[2 * i], vectors[2 * i + 1]),
     duplicate: p.duplicate,
     note: p.note,
   }));
+}
+
+/**
+ * Measures the duplicate detection at the configured threshold and over a sweep of
+ * thresholds.
+ */
+export async function runDuplicateEval(
+  pairs: DuplicatePair[],
+  thetaDup: number,
+): Promise<DuplicateReport> {
+  const scored = await scoreDuplicatePairs(pairs);
 
   const sweep = sweepThresholds(scored);
   const bestF1 = sweep.reduce((best, s) => (s.f1 > best.f1 ? s : best), sweep[0]);
