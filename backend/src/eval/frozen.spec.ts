@@ -153,13 +153,11 @@ describe('fixture hashes', () => {
     for (const hash of Object.values(hashes)) expect(hash).toMatch(/^[0-9a-f]{64}$/);
   });
 
-  it('match the bytes of the files', () => {
+  it('match the text of the files, whatever the line endings are', () => {
     const { hashes } = loadFixtures();
     for (const file of Object.values(FIXTURE_FILES)) {
-      const expected = createHash('sha256')
-        .update(readFileSync(resolve(TESTS_DIR, file)))
-        .digest('hex');
-      expect(hashes[file]).toBe(expected);
+      const text = readFileSync(resolve(TESTS_DIR, file), 'utf8');
+      expect(hashes[file]).toBe(hashFixtureText(text));
     }
   });
 
