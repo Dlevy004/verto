@@ -54,6 +54,18 @@ export function pickCenter(optimal: Candidate[]): Candidate {
   return pool.reduce((best, c) => (distance(c) < distance(best) ? c : best), pool[0]);
 }
 
+/**
+ * Chooses the strictest scope threshold among the best candidates, then the middle of the
+ * exclusion thresholds that go with it. When the data does not care about the scope threshold,
+ * a stricter value is safer: it keeps the out-of-scope rule able to flag requests that are
+ * clearly unrelated to the contract.
+ */
+export function pickStrictScope(optimal: Candidate[]): Candidate {
+  if (optimal.length === 0) throw new Error('There are no candidates to choose from');
+  const strictest = Math.max(...optimal.map((c) => c.thetaScope));
+  return pickCenter(optimal.filter((c) => c.thetaScope === strictest));
+}
+
 /** The outcome of a grid search. */
 export interface SearchResult {
   bestScore: number;
@@ -68,6 +80,7 @@ export function search(
   base: DecisionConfig,
   scopes: number[],
   excludes: number[],
+  pick: (optimal: Candidate[]) => Candidate = pickCenter,
 ): SearchResult {
   let bestScore = -1;
   let optimal: Candidate[] = [];
@@ -86,7 +99,7 @@ export function search(
       }
     }
   }
-  return { bestScore, optimal, chosen: pickCenter(optimal), evaluated };
+  return { bestScore, optimal, chosen: pick(optimal), evaluated };
 }
 
 /** The result of the leave-one-out estimate. */
@@ -105,10 +118,11 @@ export function leaveOneOut(
   base: DecisionConfig,
   scopes: number[],
   excludes: number[],
+  pick: (optimal: Candidate[]) => Candidate = pickCenter,
 ): LeaveOneOutResult {
   const perCase = cases.map((heldOut, index) => {
     const training = cases.filter((_, i) => i !== index);
-    const chosen = search(training, base, scopes, excludes).chosen;
+    const chosen = search(training, base, scopes, excludes, pick).chosen;
     return {
       id: heldOut.testCase.id,
       ok: isCorrect(heldOut, withCandidate(base, chosen)),
@@ -170,9 +184,10 @@ export function dupInteraction(
   thetaDups: number[],
   scopes: number[],
   excludes: number[],
+  pick: (optimal: Candidate[]) => Candidate = pickCenter,
 ): DuplicateInteraction[] {
   return thetaDups.map((thetaDup) => {
-    const found = search(cases, { ...base, thetaDup }, scopes, excludes);
+    const found = search(cases, { ...base, thetaDup }, scopes, excludes, pick);
     return { thetaDup, bestScore: found.bestScore, chosen: found.chosen };
   });
 }
