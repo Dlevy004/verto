@@ -83,13 +83,23 @@ function parseJsonl<T>(text: string, file: string): T[] {
   return records;
 }
 
+/** Converts Windows line endings (CRLF) to Unix line endings (LF). */
+export function normalizeLineEndings(text: string): string {
+  return text.replaceAll('\r\n', '\n');
+}
+
+/**
+ * Calculates the SHA-256 of a fixture text after the line endings were normalized,
+ * so the same test content gives the same hash on every system.
+ */
+export function hashFixtureText(text: string): string {
+  return createHash('sha256').update(normalizeLineEndings(text), 'utf8').digest('hex');
+}
+
 /** Reads one fixture file a single time and derives both the records and the hash from it. */
 function loadFixture<T>(file: string): LoadedFixture<T> {
-  const bytes = readFileSync(resolve(TESTS_DIR, file));
-  return {
-    records: parseJsonl<T>(bytes.toString('utf8'), file),
-    sha256: createHash('sha256').update(bytes).digest('hex'),
-  };
+  const text = normalizeLineEndings(readFileSync(resolve(TESTS_DIR, file), 'utf8'));
+  return { records: parseJsonl<T>(text, file), sha256: hashFixtureText(text) };
 }
 
 /**
