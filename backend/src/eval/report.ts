@@ -97,6 +97,7 @@ export function renderMarkdown(r: EvalReport): string {
             `${c.actual.verdict} / ${c.actual.reason}`,
             num(c.signals.scopeSim),
             c.signals.scopeKind ?? '-',
+            num(c.signals.excludeSim),
             num(c.signals.dupSim),
             c.signals.blockers,
             `${c.signals.estHours} / ${c.signals.remainingHours}`,
