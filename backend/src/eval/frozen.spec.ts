@@ -1,6 +1,5 @@
 import { PASSAGES } from '../scripts/data/passages';
 import { COMPANIES, ProjectTemplate, TEMPLATES } from '../scripts/data/templates';
-import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { FIXTURE_FILES, TESTS_DIR, loadFixtures } from './frozen';
