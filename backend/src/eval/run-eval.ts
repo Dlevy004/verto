@@ -1,27 +1,25 @@
 import { QdrantClient } from '@qdrant/js-client-rest';
 import { Pool } from 'pg';
 import { embed } from '../embeddings/embedder';
-import { ReasonCode, Verdict } from '../engine/decide';
-import { EngineDeps, RequestInput, evaluateRequest } from '../engine/signals';
+import { DecisionConfig, ReasonCode, Verdict, decide } from '../engine/decide';
+import { EngineDeps } from '../engine/signals';
 import { searchPassagesPg, searchPassagesQdrant } from '../vectors/vector-search';
-import { moduleId, projectRef } from './fixture-refs';
+import { CollectedCase, collectCaseSignals } from './collect';
+import { projectRef } from './fixture-refs';
 import { DecisionCase, DuplicatePair, PassageLabel } from './frozen';
 import {
-    ScoredPair,
-    ThresholdResult,
-    confusionMatrix,
-    evaluateThreshold,
-    mean,
-    recallAtK,
-    reciprocalRank,
-    sweepThresholds,
+  ScoredPair,
+  ThresholdResult,
+  confusionMatrix,
+  evaluateThreshold,
+  mean,
+  recallAtK,
+  reciprocalRank,
+  sweepThresholds,
 } from './metrics';
 
 /** All possible decision verdicts in fixed display order. */
 export const VERDICTS = ['IN_SCOPE', 'SCOPE_CREEP', 'REQUIRES_ALIGNMENT', 'REJECTED'] as const;
-
-/** Default remaining hours for scenarios that do not test retainer budget limits. */
-const PLENTY_OF_HOURS = 100;
 
 /** Number of top passage results retrieved when computing ranking metrics. */
 const RANKING_DEPTH = 10;
@@ -40,116 +38,113 @@ const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
 
 // ---------------------------------------------------------------- decisions
 
-/** Evaluation outcome and extracted signals for a single frozen decision test case. */
+/** The result of one decision test case. */
 export interface CaseResult {
-    id: string;
-    expected: { verdict: Verdict; reason: ReasonCode };
-    actual: { verdict: Verdict; reason: ReasonCode };
-    verdictOk: boolean;
-    reasonOk: boolean;
-    signals: {
-        scopeSim: number | null;
-        scopeKind: string | null;
-        scopePassageId: string | null;
-        dupSim: number | null;
-        affectedModules: number;
-        blockers: number;
-        estHours: number;
-        remainingHours: number;
-    };
-    note: string;
+  id: string;
+  expected: { verdict: Verdict; reason: ReasonCode };
+  actual: { verdict: Verdict; reason: ReasonCode };
+  verdictOk: boolean;
+  reasonOk: boolean;
+  signals: {
+    scopeSim: number | null;
+    scopeKind: string | null;
+    scopePassageId: string | null;
+    excludeSim: number | null;
+    excludePassageId: string | null;
+    dupSim: number | null;
+    affectedModules: number;
+    blockers: number;
+    estHours: number;
+    remainingHours: number;
+  };
+  note: string;
 }
 
-/** Aggregated accuracy metrics, confusion matrix, and case details for the decision suite. */
+/** The summary of all decision test cases. */
 export interface DecisionReport {
-    total: number;
-    verdictCorrect: number;
-    verdictAccuracy: number;
-    reasonCorrect: number;
-    reasonAccuracy: number;
-    confusion: Record<Verdict, Record<Verdict, number>>;
-    byRule: { reason: string; total: number; correct: number }[];
-    /** Share of cases where pgvector and Qdrant return the same non-empty top-1 contract passage. */
-    vectorStoreAgreement: number;
-    cases: CaseResult[];
+  total: number;
+  verdictCorrect: number;
+  verdictAccuracy: number;
+  reasonCorrect: number;
+  reasonAccuracy: number;
+  confusion: Record<Verdict, Record<Verdict, number>>;
+  byRule: { reason: string; total: number; correct: number }[];
+  vectorStoreAgreement: number; // share of cases where pgvector and Qdrant return the same top passage
+  cases: CaseResult[];
 }
 
 /**
- * Evaluates the decision engine against all frozen decision cases.
- * Resolves fixture company/module names to seeded IDs and records verdict and rule accuracy.
+ * Applies the decision rules to signals that were collected before, and compares the outcome
+ * with the expectations. It does not touch any database, so it can run many times with
+ * different configurations.
  */
+export function scoreDecisions(collected: CollectedCase[], config: DecisionConfig): DecisionReport {
+  const results: CaseResult[] = [];
+  let agreeing = 0;
+
+  for (const { testCase, signals, detail } of collected) {
+    const outcome = decide(signals, config);
+    const shadow = (detail.vector as { shadow: { sameTop1: boolean } }).shadow;
+    if (shadow.sameTop1) agreeing++;
+
+    const actual = { verdict: outcome.verdict, reason: outcome.reasonCodes[0] };
+    results.push({
+      id: testCase.id,
+      expected: testCase.expected,
+      actual,
+      verdictOk: actual.verdict === testCase.expected.verdict,
+      reasonOk: actual.reason === testCase.expected.reason,
+      signals: {
+        scopeSim: signals.scopeSim === null ? null : r4(signals.scopeSim),
+        scopeKind: signals.scopeKind,
+        scopePassageId: signals.scopePassageId,
+        excludeSim: signals.excludeSim === null ? null : r4(signals.excludeSim),
+        excludePassageId: signals.excludePassageId,
+        dupSim: signals.dupSim === null ? null : r4(signals.dupSim),
+        affectedModules: signals.affectedModules,
+        blockers: signals.blockers,
+        estHours: signals.estHours,
+        remainingHours: signals.remainingHours,
+      },
+      note: testCase.note,
+    });
+  }
+
+  const verdictCorrect = results.filter((r) => r.verdictOk).length;
+  const reasonCorrect = results.filter((r) => r.reasonOk).length;
+
+  const rules = new Map<string, { total: number; correct: number }>();
+  for (const r of results) {
+    const entry = rules.get(r.expected.reason) ?? { total: 0, correct: 0 };
+    entry.total++;
+    if (r.verdictOk && r.reasonOk) entry.correct++;
+    rules.set(r.expected.reason, entry);
+  }
+
+  return {
+    total: results.length,
+    verdictCorrect,
+    verdictAccuracy: verdictCorrect / results.length,
+    reasonCorrect,
+    reasonAccuracy: reasonCorrect / results.length,
+    confusion: confusionMatrix(
+      VERDICTS,
+      results.map((r) => ({ expected: r.expected.verdict, actual: r.actual.verdict })),
+    ),
+    byRule: [...rules.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([reason, v]) => ({ reason, ...v })),
+    vectorStoreAgreement: agreeing / results.length,
+    cases: results,
+  };
+}
+
+/** Collects the signals of every test case from the five stores, then scores them. */
 export async function runDecisionEval(
-    deps: EngineDeps,
-    cases: DecisionCase[],
+  deps: EngineDeps,
+  cases: DecisionCase[],
 ): Promise<DecisionReport> {
-    const results: CaseResult[] = [];
-    let agreeing = 0;
-
-    for (const c of cases) {
-        const ref = projectRef(c.project);
-        const input: RequestInput = {
-            projectId: ref.id,
-            type: c.type,
-            title: c.title,
-            body: c.body,
-            moduleIds: c.modules.map((name) => moduleId(ref, name)),
-            createdAt: new Date(),
-            regressionOfDelivered: c.regressionOfDelivered === true,
-            remainingHoursOverride: c.remainingHours ?? PLENTY_OF_HOURS,
-        };
-
-        const ev = await evaluateRequest(deps, input);
-        const shadow = (ev.detail.vector as { shadow: { sameTop1: boolean } }).shadow;
-        if (ev.signals.scopePassageId !== null && shadow.sameTop1) agreeing++;
-
-        const actual = { verdict: ev.result.verdict, reason: ev.result.reasonCodes[0] };
-        results.push({
-            id: c.id,
-            expected: c.expected,
-            actual,
-            verdictOk: actual.verdict === c.expected.verdict,
-            reasonOk: actual.reason === c.expected.reason,
-            signals: {
-                scopeSim: ev.signals.scopeSim === null ? null : r4(ev.signals.scopeSim),
-                scopeKind: ev.signals.scopeKind,
-                scopePassageId: ev.signals.scopePassageId,
-                dupSim: ev.signals.dupSim === null ? null : r4(ev.signals.dupSim),
-                affectedModules: ev.signals.affectedModules,
-                blockers: ev.signals.blockers,
-                estHours: ev.signals.estHours,
-                remainingHours: ev.signals.remainingHours,
-            },
-            note: c.note,
-        });
-    }
-
-    const verdictCorrect = results.filter((r) => r.verdictOk).length;
-    const reasonCorrect = results.filter((r) => r.reasonOk).length;
-
-    const rules = new Map<string, { total: number; correct: number }>();
-    for (const r of results) {
-        const entry = rules.get(r.expected.reason) ?? { total: 0, correct: 0 };
-        entry.total++;
-        if (r.verdictOk && r.reasonOk) entry.correct++;
-        rules.set(r.expected.reason, entry);
-    }
-
-    return {
-        total: results.length,
-        verdictCorrect,
-        verdictAccuracy: verdictCorrect / results.length,
-        reasonCorrect,
-        reasonAccuracy: reasonCorrect / results.length,
-        confusion: confusionMatrix(
-            VERDICTS,
-            results.map((r) => ({ expected: r.expected.verdict, actual: r.actual.verdict })),
-        ),
-        byRule: [...rules.entries()]
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([reason, v]) => ({ reason, ...v })),
-        vectorStoreAgreement: agreeing / results.length,
-        cases: results,
-    };
+  return scoreDecisions(await collectCaseSignals(deps, cases), deps.config);
 }
 
 // ---------------------------------------------------------------- retrieval
@@ -248,34 +243,45 @@ export interface DuplicateReport {
 }
 
 /**
- * Evaluates duplicate request detection across frozen request pairs.
- * Keeps full floating-point precision during threshold checks and rounds only for display.
+ * Scores every labelled pair with its cosine similarity.
+ * The raw value is kept: rounding could move a pair over a threshold.
+ */
+export async function scoreDuplicatePairs(
+  pairs: DuplicatePair[],
+): Promise<(ScoredPair & { note: string })[]> {
+  const vectors = await embed(pairs.flatMap((p) => [textOf(p.a), textOf(p.b)]));
+
+  // The vectors are normalized, so the dot product is the cosine similarity.
+  return pairs.map((p, i) => ({
+    id: p.id,
+    sim: dot(vectors[2 * i], vectors[2 * i + 1]),
+    duplicate: p.duplicate,
+    note: p.note,
+  }));
+}
+
+/**
+ * Measures the duplicate detection at the configured threshold and over a sweep of
+ * thresholds.
  */
 export async function runDuplicateEval(
-    pairs: DuplicatePair[],
-    thetaDup: number,
+  pairs: DuplicatePair[],
+  thetaDup: number,
 ): Promise<DuplicateReport> {
-    const vectors = await embed(pairs.flatMap((p) => [textOf(p.a), textOf(p.b)]));
+  const scored = await scoreDuplicatePairs(pairs);
 
-    // The vectors are normalized, so the dot product is the cosine similarity.
-    const scored: (ScoredPair & { note: string })[] = pairs.map((p, i) => ({
-        id: p.id,
-        sim: dot(vectors[2 * i], vectors[2 * i + 1]),
-        duplicate: p.duplicate,
-        note: p.note,
-    }));
+  const sweep = sweepThresholds(scored);
+  const bestF1 = sweep.reduce((best, s) => (s.f1 > best.f1 ? s : best), sweep[0]);
 
-    const sweep = sweepThresholds(scored);
-    const bestF1 = sweep.reduce((best, s) => (s.f1 > best.f1 ? s : best), sweep[0]);
-
-    return {
-        pairs: scored.length,
-        configuredThreshold: thetaDup,
-        atConfiguredThreshold: evaluateThreshold(scored, thetaDup),
-        bestF1,
-        sweep,
-        misclassified: scored
-            .filter((p) => (p.sim >= thetaDup) !== p.duplicate)
-            .map(({ id, sim, duplicate, note }) => ({ id, sim: r4(sim), duplicate, note })),
-    };
+  return {
+    pairs: scored.length,
+    configuredThreshold: thetaDup,
+    atConfiguredThreshold: evaluateThreshold(scored, thetaDup),
+    bestF1,
+    sweep,
+    // Rounding is only for display.
+    misclassified: scored
+      .filter((p) => p.sim >= thetaDup !== p.duplicate)
+      .map(({ id, sim, duplicate, note }) => ({ id, sim: r4(sim), duplicate, note })),
+  };
 }

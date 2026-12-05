@@ -1,5 +1,10 @@
+/** The kinds of change requests. */
 export type RequestType = 'FEATURE' | 'BUG' | 'UI_UX' | 'CONTENT' | 'TECHNICAL';
+
+/** The possible outcomes of a decision. */
 export type Verdict = 'IN_SCOPE' | 'SCOPE_CREEP' | 'REQUIRES_ALIGNMENT' | 'REJECTED';
+
+/** The reason behind a decision. Every rule has its own code. */
 export type ReasonCode =
   | 'DUPLICATE'
   | 'WARRANTY_BUG'
@@ -9,47 +14,57 @@ export type ReasonCode =
   | 'FROZEN_MODULES'
   | 'IN_SCOPE_OK';
 
-/** Tunable thresholds and effort estimation parameters for the decision engine. */
+/** All thresholds and parameters of the decision engine. */
 export interface DecisionConfig {
-  /** Minimum cosine similarity to a contract passage required to stay in scope. */
+  /** Below this similarity to the closest contract passage, a request is out of scope. */
   thetaScope: number;
-  /** Minimum cosine similarity to a prior active request to classify as a duplicate. */
+  /**
+   * From this similarity to an excluded passage on, the request counts as excluded.
+   * The value 1 switches the exclusion signal off (the closest passage can still be an exclusion).
+   */
+  thetaExclude: number;
+  /** From this similarity to an earlier request on, a request is a duplicate. */
   thetaDup: number;
-  /** Number of nearest contract passages retrieved during semantic search. */
+  /** How many passages are listed in the decision details. */
   topK: number;
-  /** Additional effort hours added per directly or transitively affected module. */
+  /** How many passages are searched to find the nearest excluded one (a contract is short). */
+  exclusionDepth: number;
+  /** Estimated hours for every module that the request affects. */
   hoursPerModule: number;
-  /** Baseline effort hours per request category before module impact. */
+  /** Estimated base hours per request type. */
   baseHours: Record<RequestType, number>;
 }
 
-/** Normalized polyglot signals aggregated from all persistence stores for a single request. */
+/** The signals of the five stores for one request. The rules work only with these values. */
 export interface DecisionSignals {
   type: RequestType;
-  // Vector store signals (pgvector / Qdrant)
-  scopeSim: number | null;
+  // vector stores
+  scopeSim: number | null; // similarity to the closest contract passage
   scopePassageId: string | null;
   scopeKind: 'INCLUDED' | 'EXCLUDED' | null;
-  dupSim: number | null;
+  excludeSim: number | null; // similarity to the closest EXCLUDED passage of the contract
+  excludePassageId: string | null;
+  dupSim: number | null; // similarity to the closest earlier request
   dupRequestId: string | null;
-  // Graph store signals (Neo4j)
+  // Neo4j
   affectedModules: number;
-  blockers: number;
-  // Relational store signals (PostgreSQL)
+  blockers: number; // affected modules that are under a release freeze
+  // PostgreSQL
   estHours: number;
   remainingHours: number;
-  // Document store signals (MongoDB)
+  // MongoDB
   regressionOfDelivered: boolean;
 }
 
+/** The outcome of the rules. */
 export interface DecisionResult {
   verdict: Verdict;
   reasonCodes: ReasonCode[];
 }
 
 /**
- * Estimates engineering effort in hours (`baseHours[type] + hoursPerModule * affectedModules`),
- * rounded to the nearest 0.5-hour increment.
+ * Estimates the work for a request: base hours of its type plus a fixed amount per affected
+ * module. The result is rounded to half hours.
  */
 export function estimateHours(
   type: RequestType,
@@ -61,34 +76,44 @@ export function estimateHours(
 }
 
 /**
- * Evaluates a change request deterministically against ordered business rules.
- * Rules are applied sequentially; the first matching rule determines the outcome.
+ * True when the contract excludes the request: an excluded passage is close enough,
+ * or the closest passage overall is an exclusion that passes the scope threshold.
  */
+function isExcluded(s: DecisionSignals, cfg: DecisionConfig): boolean {
+  const foundExclusion = s.excludeSim !== null && s.excludeSim >= cfg.thetaExclude;
+  const closestIsExclusion =
+    s.scopeKind === 'EXCLUDED' && s.scopeSim !== null && s.scopeSim >= cfg.thetaScope;
+  return foundExclusion || closestIsExclusion;
+}
+
+/** Applies the rules in order. The first rule that matches decides. */
 export function decide(s: DecisionSignals, cfg: DecisionConfig): DecisionResult {
-  // 1) Duplicate check takes highest precedence
+  // 1) duplicate of an earlier request
   if (s.dupSim !== null && s.dupSim >= cfg.thetaDup) {
     return { verdict: 'REJECTED', reasonCodes: ['DUPLICATE'] };
   }
 
-  // 2) Regressions on already delivered functionality are covered under warranty
+  // 2) a defect in an already delivered feature is covered by the warranty, not by the retainer
   if (s.type === 'BUG' && s.regressionOfDelivered) {
     return { verdict: 'IN_SCOPE', reasonCodes: ['WARRANTY_BUG'] };
   }
 
-  // 3) Contract alignment: low similarity or explicit exclusion indicates scope creep
-  if (s.scopeSim === null || s.scopeSim < cfg.thetaScope) {
-    return { verdict: 'SCOPE_CREEP', reasonCodes: ['OUT_OF_SCOPE'] };
-  }
-  if (s.scopeKind === 'EXCLUDED') {
+  // 3) the contract excludes this kind of work explicitly
+  if (isExcluded(s, cfg)) {
     return { verdict: 'SCOPE_CREEP', reasonCodes: ['EXCLUDED_BY_CONTRACT'] };
   }
 
-  // 4) Monthly retainer capacity check
+  // 4) the contract does not cover the request at all
+  if (s.scopeSim === null || s.scopeSim < cfg.thetaScope) {
+    return { verdict: 'SCOPE_CREEP', reasonCodes: ['OUT_OF_SCOPE'] };
+  }
+
+  // 5) the estimate is more than the hours left in the retainer
   if (s.estHours > s.remainingHours) {
     return { verdict: 'SCOPE_CREEP', reasonCodes: ['OVER_RETAINER'] };
   }
 
-  // 5) Dependency impact on frozen modules requires manual stakeholder alignment
+  // 6) a module under a release freeze is affected: the team has to talk first
   if (s.blockers > 0) {
     return { verdict: 'REQUIRES_ALIGNMENT', reasonCodes: ['FROZEN_MODULES'] };
   }

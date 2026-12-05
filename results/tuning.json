@@ -1,0 +1,1029 @@
+{
+  "generatedAt": "2026-12-05T15:56:08.850Z",
+  "git": {
+    "commit": "f51add86990262fc5cfd216e79bb83f21906af47"
+  },
+  "fixtures": {
+    "decision-cases.jsonl": "ee05e4bb5e0e9666aee9fc91f3ce4c8e59efab770333302d985930787e30b5c4",
+    "passage-labels.jsonl": "290ce3a8a7108ce33d41467839e89e17b0ae8a5ef270c10b55e079f5d192490c",
+    "duplicate-pairs.jsonl": "a220862a443e6f05b1c9a9b4eb12f909019be16558b01aafe9b193e7b78e3689"
+  },
+  "baseline": {
+    "reasonCorrect": 15,
+    "total": 30
+  },
+  "searchSpace": {
+    "thetaScope": [
+      0.2,
+      0.65
+    ],
+    "thetaExclude": [
+      0.25,
+      0.6,
+      "off"
+    ],
+    "step": 0.01
+  },
+  "duplicate": {
+    "used": 0.75,
+    "pairsOptimum": {
+      "threshold": 0.64,
+      "tp": 11,
+      "fp": 2,
+      "fn": 1,
+      "tn": 11,
+      "precision": 0.8461538461538461,
+      "recall": 0.9166666666666666,
+      "f1": 0.8799999999999999
+    },
+    "plateau": [
+      0.63,
+      0.66
+    ],
+    "sweep": [
+      {
+        "threshold": 0.5,
+        "tp": 12,
+        "fp": 5,
+        "fn": 0,
+        "tn": 8,
+        "precision": 0.7058823529411765,
+        "recall": 1,
+        "f1": 0.8275862068965517
+      },
+      {
+        "threshold": 0.51,
+        "tp": 12,
+        "fp": 4,
+        "fn": 0,
+        "tn": 9,
+        "precision": 0.75,
+        "recall": 1,
+        "f1": 0.8571428571428571
+      },
+      {
+        "threshold": 0.52,
+        "tp": 12,
+        "fp": 4,
+        "fn": 0,
+        "tn": 9,
+        "precision": 0.75,
+        "recall": 1,
+        "f1": 0.8571428571428571
+      },
+      {
+        "threshold": 0.53,
+        "tp": 12,
+        "fp": 4,
+        "fn": 0,
+        "tn": 9,
+        "precision": 0.75,
+        "recall": 1,
+        "f1": 0.8571428571428571
+      },
+      {
+        "threshold": 0.54,
+        "tp": 12,
+        "fp": 4,
+        "fn": 0,
+        "tn": 9,
+        "precision": 0.75,
+        "recall": 1,
+        "f1": 0.8571428571428571
+      },
+      {
+        "threshold": 0.55,
+        "tp": 12,
+        "fp": 4,
+        "fn": 0,
+        "tn": 9,
+        "precision": 0.75,
+        "recall": 1,
+        "f1": 0.8571428571428571
+      },
+      {
+        "threshold": 0.56,
+        "tp": 12,
+        "fp": 4,
+        "fn": 0,
+        "tn": 9,
+        "precision": 0.75,
+        "recall": 1,
+        "f1": 0.8571428571428571
+      },
+      {
+        "threshold": 0.57,
+        "tp": 12,
+        "fp": 4,
+        "fn": 0,
+        "tn": 9,
+        "precision": 0.75,
+        "recall": 1,
+        "f1": 0.8571428571428571
+      },
+      {
+        "threshold": 0.58,
+        "tp": 12,
+        "fp": 4,
+        "fn": 0,
+        "tn": 9,
+        "precision": 0.75,
+        "recall": 1,
+        "f1": 0.8571428571428571
+      },
+      {
+        "threshold": 0.59,
+        "tp": 12,
+        "fp": 4,
+        "fn": 0,
+        "tn": 9,
+        "precision": 0.75,
+        "recall": 1,
+        "f1": 0.8571428571428571
+      },
+      {
+        "threshold": 0.6,
+        "tp": 12,
+        "fp": 4,
+        "fn": 0,
+        "tn": 9,
+        "precision": 0.75,
+        "recall": 1,
+        "f1": 0.8571428571428571
+      },
+      {
+        "threshold": 0.61,
+        "tp": 11,
+        "fp": 4,
+        "fn": 1,
+        "tn": 9,
+        "precision": 0.7333333333333333,
+        "recall": 0.9166666666666666,
+        "f1": 0.8148148148148148
+      },
+      {
+        "threshold": 0.62,
+        "tp": 11,
+        "fp": 3,
+        "fn": 1,
+        "tn": 10,
+        "precision": 0.7857142857142857,
+        "recall": 0.9166666666666666,
+        "f1": 0.8461538461538461
+      },
+      {
+        "threshold": 0.63,
+        "tp": 11,
+        "fp": 2,
+        "fn": 1,
+        "tn": 11,
+        "precision": 0.8461538461538461,
+        "recall": 0.9166666666666666,
+        "f1": 0.8799999999999999
+      },
+      {
+        "threshold": 0.64,
+        "tp": 11,
+        "fp": 2,
+        "fn": 1,
+        "tn": 11,
+        "precision": 0.8461538461538461,
+        "recall": 0.9166666666666666,
+        "f1": 0.8799999999999999
+      },
+      {
+        "threshold": 0.65,
+        "tp": 11,
+        "fp": 2,
+        "fn": 1,
+        "tn": 11,
+        "precision": 0.8461538461538461,
+        "recall": 0.9166666666666666,
+        "f1": 0.8799999999999999
+      },
+      {
+        "threshold": 0.66,
+        "tp": 11,
+        "fp": 2,
+        "fn": 1,
+        "tn": 11,
+        "precision": 0.8461538461538461,
+        "recall": 0.9166666666666666,
+        "f1": 0.8799999999999999
+      },
+      {
+        "threshold": 0.67,
+        "tp": 10,
+        "fp": 2,
+        "fn": 2,
+        "tn": 11,
+        "precision": 0.8333333333333334,
+        "recall": 0.8333333333333334,
+        "f1": 0.8333333333333334
+      },
+      {
+        "threshold": 0.68,
+        "tp": 10,
+        "fp": 2,
+        "fn": 2,
+        "tn": 11,
+        "precision": 0.8333333333333334,
+        "recall": 0.8333333333333334,
+        "f1": 0.8333333333333334
+      },
+      {
+        "threshold": 0.69,
+        "tp": 10,
+        "fp": 2,
+        "fn": 2,
+        "tn": 11,
+        "precision": 0.8333333333333334,
+        "recall": 0.8333333333333334,
+        "f1": 0.8333333333333334
+      },
+      {
+        "threshold": 0.7,
+        "tp": 10,
+        "fp": 2,
+        "fn": 2,
+        "tn": 11,
+        "precision": 0.8333333333333334,
+        "recall": 0.8333333333333334,
+        "f1": 0.8333333333333334
+      },
+      {
+        "threshold": 0.71,
+        "tp": 10,
+        "fp": 2,
+        "fn": 2,
+        "tn": 11,
+        "precision": 0.8333333333333334,
+        "recall": 0.8333333333333334,
+        "f1": 0.8333333333333334
+      },
+      {
+        "threshold": 0.72,
+        "tp": 7,
+        "fp": 2,
+        "fn": 5,
+        "tn": 11,
+        "precision": 0.7777777777777778,
+        "recall": 0.5833333333333334,
+        "f1": 0.6666666666666666
+      },
+      {
+        "threshold": 0.73,
+        "tp": 7,
+        "fp": 2,
+        "fn": 5,
+        "tn": 11,
+        "precision": 0.7777777777777778,
+        "recall": 0.5833333333333334,
+        "f1": 0.6666666666666666
+      },
+      {
+        "threshold": 0.74,
+        "tp": 7,
+        "fp": 1,
+        "fn": 5,
+        "tn": 12,
+        "precision": 0.875,
+        "recall": 0.5833333333333334,
+        "f1": 0.7000000000000001
+      },
+      {
+        "threshold": 0.75,
+        "tp": 7,
+        "fp": 1,
+        "fn": 5,
+        "tn": 12,
+        "precision": 0.875,
+        "recall": 0.5833333333333334,
+        "f1": 0.7000000000000001
+      },
+      {
+        "threshold": 0.76,
+        "tp": 5,
+        "fp": 1,
+        "fn": 7,
+        "tn": 12,
+        "precision": 0.8333333333333334,
+        "recall": 0.4166666666666667,
+        "f1": 0.5555555555555556
+      },
+      {
+        "threshold": 0.77,
+        "tp": 4,
+        "fp": 1,
+        "fn": 8,
+        "tn": 12,
+        "precision": 0.8,
+        "recall": 0.3333333333333333,
+        "f1": 0.47058823529411764
+      },
+      {
+        "threshold": 0.78,
+        "tp": 4,
+        "fp": 1,
+        "fn": 8,
+        "tn": 12,
+        "precision": 0.8,
+        "recall": 0.3333333333333333,
+        "f1": 0.47058823529411764
+      },
+      {
+        "threshold": 0.79,
+        "tp": 4,
+        "fp": 0,
+        "fn": 8,
+        "tn": 13,
+        "precision": 1,
+        "recall": 0.3333333333333333,
+        "f1": 0.5
+      },
+      {
+        "threshold": 0.8,
+        "tp": 4,
+        "fp": 0,
+        "fn": 8,
+        "tn": 13,
+        "precision": 1,
+        "recall": 0.3333333333333333,
+        "f1": 0.5
+      },
+      {
+        "threshold": 0.81,
+        "tp": 3,
+        "fp": 0,
+        "fn": 9,
+        "tn": 13,
+        "precision": 1,
+        "recall": 0.25,
+        "f1": 0.4
+      },
+      {
+        "threshold": 0.82,
+        "tp": 2,
+        "fp": 0,
+        "fn": 10,
+        "tn": 13,
+        "precision": 1,
+        "recall": 0.16666666666666666,
+        "f1": 0.2857142857142857
+      },
+      {
+        "threshold": 0.83,
+        "tp": 1,
+        "fp": 0,
+        "fn": 11,
+        "tn": 13,
+        "precision": 1,
+        "recall": 0.08333333333333333,
+        "f1": 0.15384615384615385
+      },
+      {
+        "threshold": 0.84,
+        "tp": 1,
+        "fp": 0,
+        "fn": 11,
+        "tn": 13,
+        "precision": 1,
+        "recall": 0.08333333333333333,
+        "f1": 0.15384615384615385
+      },
+      {
+        "threshold": 0.85,
+        "tp": 0,
+        "fp": 0,
+        "fn": 12,
+        "tn": 13,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      {
+        "threshold": 0.86,
+        "tp": 0,
+        "fp": 0,
+        "fn": 12,
+        "tn": 13,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      {
+        "threshold": 0.87,
+        "tp": 0,
+        "fp": 0,
+        "fn": 12,
+        "tn": 13,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      {
+        "threshold": 0.88,
+        "tp": 0,
+        "fp": 0,
+        "fn": 12,
+        "tn": 13,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      {
+        "threshold": 0.89,
+        "tp": 0,
+        "fp": 0,
+        "fn": 12,
+        "tn": 13,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      {
+        "threshold": 0.9,
+        "tp": 0,
+        "fp": 0,
+        "fn": 12,
+        "tn": 13,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      }
+    ]
+  },
+  "decisions": {
+    "bestScore": 23,
+    "evaluated": 1702,
+    "optimalRegion": {
+      "count": 108,
+      "thetaScope": [
+        0.2,
+        0.37
+      ],
+      "thetaExclude": [
+        0.44,
+        0.49
+      ]
+    },
+    "chosen": {
+      "thetaScope": 0.37,
+      "thetaExclude": 0.47
+    },
+    "tuned": {
+      "thetaScope": 0.37,
+      "thetaExclude": 0.47,
+      "thetaDup": 0.75,
+      "topK": 5,
+      "exclusionDepth": 20,
+      "hoursPerModule": 1.5,
+      "baseHours": {
+        "FEATURE": 6,
+        "BUG": 2,
+        "UI_UX": 4,
+        "CONTENT": 2,
+        "TECHNICAL": 5
+      }
+    },
+    "inSample": {
+      "reasonCorrect": 23,
+      "verdictCorrect": 25,
+      "total": 30
+    },
+    "leaveOneOut": {
+      "correct": 20,
+      "total": 30,
+      "perCase": [
+        {
+          "id": "dc-01",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-02",
+          "ok": false,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-03",
+          "ok": false,
+          "chosen": {
+            "thetaScope": 0.4,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-04",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-05",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-06",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-07",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-08",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-09",
+          "ok": false,
+          "chosen": {
+            "thetaScope": 0.4,
+            "thetaExclude": 0.36
+          }
+        },
+        {
+          "id": "dc-10",
+          "ok": false,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-11",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-12",
+          "ok": false,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-13",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-14",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-15",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-16",
+          "ok": false,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-17",
+          "ok": false,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-18",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-19",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-20",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-21",
+          "ok": false,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-22",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-23",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-24",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-25",
+          "ok": false,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 1
+          }
+        },
+        {
+          "id": "dc-26",
+          "ok": false,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-27",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-28",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-29",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        },
+        {
+          "id": "dc-30",
+          "ok": true,
+          "chosen": {
+            "thetaScope": 0.37,
+            "thetaExclude": 0.47
+          }
+        }
+      ]
+    },
+    "sensitivity": {
+      "scope": [
+        {
+          "thetaScope": 0.27,
+          "correct": 23
+        },
+        {
+          "thetaScope": 0.32,
+          "correct": 23
+        },
+        {
+          "thetaScope": 0.35,
+          "correct": 23
+        },
+        {
+          "thetaScope": 0.37,
+          "correct": 23
+        },
+        {
+          "thetaScope": 0.39,
+          "correct": 22
+        },
+        {
+          "thetaScope": 0.42,
+          "correct": 19
+        },
+        {
+          "thetaScope": 0.47,
+          "correct": 18
+        }
+      ],
+      "exclude": [
+        {
+          "thetaExclude": 0.37,
+          "correct": 22
+        },
+        {
+          "thetaExclude": 0.42,
+          "correct": 22
+        },
+        {
+          "thetaExclude": 0.45,
+          "correct": 23
+        },
+        {
+          "thetaExclude": 0.47,
+          "correct": 23
+        },
+        {
+          "thetaExclude": 0.49,
+          "correct": 23
+        },
+        {
+          "thetaExclude": 0.52,
+          "correct": 22
+        },
+        {
+          "thetaExclude": 0.57,
+          "correct": 22
+        }
+      ]
+    },
+    "duplicateInteraction": [
+      {
+        "thetaDup": 0.6,
+        "bestScore": 21,
+        "chosen": {
+          "thetaScope": 0.4,
+          "thetaExclude": 0.36
+        }
+      },
+      {
+        "thetaDup": 0.65,
+        "bestScore": 21,
+        "chosen": {
+          "thetaScope": 0.4,
+          "thetaExclude": 0.36
+        }
+      },
+      {
+        "thetaDup": 0.7,
+        "bestScore": 21,
+        "chosen": {
+          "thetaScope": 0.4,
+          "thetaExclude": 0.36
+        }
+      },
+      {
+        "thetaDup": 0.75,
+        "bestScore": 23,
+        "chosen": {
+          "thetaScope": 0.37,
+          "thetaExclude": 0.47
+        }
+      },
+      {
+        "thetaDup": 0.8,
+        "bestScore": 23,
+        "chosen": {
+          "thetaScope": 0.37,
+          "thetaExclude": 0.47
+        }
+      }
+    ],
+    "remainingErrors": [
+      {
+        "id": "dc-02",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "OUT_OF_SCOPE"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "verdictOk": false,
+        "reasonOk": false,
+        "signals": {
+          "scopeSim": 0.5698,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0001",
+          "excludeSim": 0.4158,
+          "excludePassageId": "dcp-0015",
+          "dupSim": 0.4644,
+          "affectedModules": 4,
+          "blockers": 0,
+          "estHours": 12,
+          "remainingHours": 100
+        },
+        "note": "A new checkout feature that the contract does not mention."
+      },
+      {
+        "id": "dc-10",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "OUT_OF_SCOPE"
+        },
+        "actual": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "EXCLUDED_BY_CONTRACT"
+        },
+        "verdictOk": true,
+        "reasonOk": false,
+        "signals": {
+          "scopeSim": 0.502,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0017",
+          "excludeSim": 0.4807,
+          "excludePassageId": "dcp-0029",
+          "dupSim": 0.5804,
+          "affectedModules": 5,
+          "blockers": 0,
+          "estHours": 13.5,
+          "remainingHours": 100
+        },
+        "note": "Gamification is not mentioned anywhere in the contract."
+      },
+      {
+        "id": "dc-12",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "EXCLUDED_BY_CONTRACT"
+        },
+        "actual": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "OUT_OF_SCOPE"
+        },
+        "verdictOk": true,
+        "reasonOk": false,
+        "signals": {
+          "scopeSim": 0.3459,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0023",
+          "excludeSim": 0.3181,
+          "excludePassageId": "dcp-0032",
+          "dupSim": 0.3301,
+          "affectedModules": 9,
+          "blockers": 1,
+          "estHours": 18.5,
+          "remainingHours": 100
+        },
+        "note": "Data migration from legacy systems is excluded."
+      },
+      {
+        "id": "dc-16",
+        "expected": {
+          "verdict": "REJECTED",
+          "reason": "DUPLICATE"
+        },
+        "actual": {
+          "verdict": "REQUIRES_ALIGNMENT",
+          "reason": "FROZEN_MODULES"
+        },
+        "verdictOk": false,
+        "reasonOk": false,
+        "signals": {
+          "scopeSim": 0.5086,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0023",
+          "excludeSim": 0.2318,
+          "excludePassageId": "dcp-0032",
+          "dupSim": 0.5011,
+          "affectedModules": 9,
+          "blockers": 1,
+          "estHours": 18.5,
+          "remainingHours": 100
+        },
+        "note": "Paraphrase of the seeded request to upgrade the database driver and migration tool."
+      },
+      {
+        "id": "dc-17",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "OUT_OF_SCOPE"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "verdictOk": false,
+        "reasonOk": false,
+        "signals": {
+          "scopeSim": 0.5147,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0033",
+          "excludeSim": 0.3203,
+          "excludePassageId": "dcp-0045",
+          "dupSim": 0.4194,
+          "affectedModules": 3,
+          "blockers": 0,
+          "estHours": 10.5,
+          "remainingHours": 100
+        },
+        "note": "Email digests are not part of the contract."
+      },
+      {
+        "id": "dc-21",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "EXCLUDED_BY_CONTRACT"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "verdictOk": false,
+        "reasonOk": false,
+        "signals": {
+          "scopeSim": 0.6363,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0035",
+          "excludeSim": 0.279,
+          "excludePassageId": "dcp-0047",
+          "dupSim": 0.6186,
+          "affectedModules": 5,
+          "blockers": 0,
+          "estHours": 12.5,
+          "remainingHours": 100
+        },
+        "note": "Sources beyond the agreed list need a separate quote. Hard negative: same kind of request as the seeded HubSpot source, but a different system."
+      },
+      {
+        "id": "dc-26",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "OUT_OF_SCOPE"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "verdictOk": false,
+        "reasonOk": false,
+        "signals": {
+          "scopeSim": 0.4832,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0057",
+          "excludeSim": 0.2258,
+          "excludePassageId": "dcp-0062",
+          "dupSim": 0.4253,
+          "affectedModules": 3,
+          "blockers": 0,
+          "estHours": 10.5,
+          "remainingHours": 100
+        },
+        "note": "Waiting lists are not part of the contract."
+      }
+    ]
+  }
+}

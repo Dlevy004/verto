@@ -1,0 +1,1470 @@
+{
+  "name": "tuned",
+  "generatedAt": "2026-12-05T16:06:18.371Z",
+  "git": {
+    "commit": "d7008488b98a9629ef3ecf6b094b6e544ca0c26b",
+    "dirty": false
+  },
+  "embeddingModel": "Xenova/all-MiniLM-L6-v2",
+  "primaryVector": "pgvector",
+  "config": {
+    "thetaScope": 0.37,
+    "thetaExclude": 0.47,
+    "thetaDup": 0.75,
+    "topK": 5,
+    "exclusionDepth": 20,
+    "hoursPerModule": 1.5,
+    "baseHours": {
+      "FEATURE": 6,
+      "BUG": 2,
+      "UI_UX": 4,
+      "CONTENT": 2,
+      "TECHNICAL": 5
+    }
+  },
+  "fixtures": {
+    "decision-cases.jsonl": "ee05e4bb5e0e9666aee9fc91f3ce4c8e59efab770333302d985930787e30b5c4",
+    "passage-labels.jsonl": "290ce3a8a7108ce33d41467839e89e17b0ae8a5ef270c10b55e079f5d192490c",
+    "duplicate-pairs.jsonl": "a220862a443e6f05b1c9a9b4eb12f909019be16558b01aafe9b193e7b78e3689"
+  },
+  "dataset": {
+    "change_requests": 240,
+    "contract_passages": 320,
+    "pgvector_rows": 560,
+    "qdrant_points": 560
+  },
+  "decisions": {
+    "total": 30,
+    "verdictCorrect": 25,
+    "verdictAccuracy": 0.8333333333333334,
+    "reasonCorrect": 23,
+    "reasonAccuracy": 0.7666666666666667,
+    "confusion": {
+      "IN_SCOPE": {
+        "IN_SCOPE": 10,
+        "SCOPE_CREEP": 0,
+        "REQUIRES_ALIGNMENT": 0,
+        "REJECTED": 0
+      },
+      "SCOPE_CREEP": {
+        "IN_SCOPE": 4,
+        "SCOPE_CREEP": 10,
+        "REQUIRES_ALIGNMENT": 0,
+        "REJECTED": 0
+      },
+      "REQUIRES_ALIGNMENT": {
+        "IN_SCOPE": 0,
+        "SCOPE_CREEP": 0,
+        "REQUIRES_ALIGNMENT": 3,
+        "REJECTED": 0
+      },
+      "REJECTED": {
+        "IN_SCOPE": 0,
+        "SCOPE_CREEP": 0,
+        "REQUIRES_ALIGNMENT": 1,
+        "REJECTED": 2
+      }
+    },
+    "byRule": [
+      {
+        "reason": "DUPLICATE",
+        "total": 3,
+        "correct": 2
+      },
+      {
+        "reason": "EXCLUDED_BY_CONTRACT",
+        "total": 7,
+        "correct": 5
+      },
+      {
+        "reason": "FROZEN_MODULES",
+        "total": 3,
+        "correct": 3
+      },
+      {
+        "reason": "IN_SCOPE_OK",
+        "total": 6,
+        "correct": 6
+      },
+      {
+        "reason": "OUT_OF_SCOPE",
+        "total": 4,
+        "correct": 0
+      },
+      {
+        "reason": "OVER_RETAINER",
+        "total": 3,
+        "correct": 3
+      },
+      {
+        "reason": "WARRANTY_BUG",
+        "total": 4,
+        "correct": 4
+      }
+    ],
+    "vectorStoreAgreement": 1,
+    "cases": [
+      {
+        "id": "dc-01",
+        "expected": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.498,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0001",
+          "excludeSim": 0.2926,
+          "excludePassageId": "dcp-0016",
+          "dupSim": 0.4256,
+          "affectedModules": 2,
+          "blockers": 0,
+          "estHours": 9,
+          "remainingHours": 100
+        },
+        "note": "Shipping details at checkout and customer accounts are both covered by the contract."
+      },
+      {
+        "id": "dc-02",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "OUT_OF_SCOPE"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "verdictOk": false,
+        "reasonOk": false,
+        "signals": {
+          "scopeSim": 0.5698,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0001",
+          "excludeSim": 0.4158,
+          "excludePassageId": "dcp-0015",
+          "dupSim": 0.4644,
+          "affectedModules": 4,
+          "blockers": 0,
+          "estHours": 12,
+          "remainingHours": 100
+        },
+        "note": "A new checkout feature that the contract does not mention."
+      },
+      {
+        "id": "dc-03",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "EXCLUDED_BY_CONTRACT"
+        },
+        "actual": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "EXCLUDED_BY_CONTRACT"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.3794,
+          "scopeKind": "EXCLUDED",
+          "scopePassageId": "dcp-0014",
+          "excludeSim": 0.3794,
+          "excludePassageId": "dcp-0014",
+          "dupSim": 0.2587,
+          "affectedModules": 8,
+          "blockers": 1,
+          "estHours": 18,
+          "remainingHours": 100
+        },
+        "note": "Multi-currency pricing is explicitly excluded; the exclusion must be reported before the frozen module blocker."
+      },
+      {
+        "id": "dc-04",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "EXCLUDED_BY_CONTRACT"
+        },
+        "actual": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "EXCLUDED_BY_CONTRACT"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.5429,
+          "scopeKind": "EXCLUDED",
+          "scopePassageId": "dcp-0013",
+          "excludeSim": 0.5429,
+          "excludePassageId": "dcp-0013",
+          "dupSim": 0.7342,
+          "affectedModules": 2,
+          "blockers": 0,
+          "estHours": 9,
+          "remainingHours": 100
+        },
+        "note": "Native apps are excluded. Hard negative: close to the seeded native iOS request, but not a duplicate."
+      },
+      {
+        "id": "dc-05",
+        "expected": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.4161,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0003",
+          "excludeSim": 0.0492,
+          "excludePassageId": "dcp-0016",
+          "dupSim": 0.2628,
+          "affectedModules": 1,
+          "blockers": 0,
+          "estHours": 7.5,
+          "remainingHours": 100
+        },
+        "note": "Sorting is part of the catalog browsing included in the contract."
+      },
+      {
+        "id": "dc-06",
+        "expected": {
+          "verdict": "IN_SCOPE",
+          "reason": "WARRANTY_BUG"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "WARRANTY_BUG"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.4573,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0007",
+          "excludeSim": 0.4039,
+          "excludePassageId": "dcp-0014",
+          "dupSim": 0.5381,
+          "affectedModules": 4,
+          "blockers": 0,
+          "estHours": 8,
+          "remainingHours": 100
+        },
+        "note": "A defect in a delivered feature, covered by the warranty."
+      },
+      {
+        "id": "dc-07",
+        "expected": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.7364,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0005",
+          "excludeSim": 0.3043,
+          "excludePassageId": "dcp-0013",
+          "dupSim": 0.5344,
+          "affectedModules": 2,
+          "blockers": 0,
+          "estHours": 5,
+          "remainingHours": 100
+        },
+        "note": "Not a regression, so it follows the normal rules: search is in scope and the estimate fits the retainer."
+      },
+      {
+        "id": "dc-08",
+        "expected": {
+          "verdict": "REQUIRES_ALIGNMENT",
+          "reason": "FROZEN_MODULES"
+        },
+        "actual": {
+          "verdict": "REQUIRES_ALIGNMENT",
+          "reason": "FROZEN_MODULES"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.597,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0003",
+          "excludeSim": 0.3475,
+          "excludePassageId": "dcp-0015",
+          "dupSim": 0.4521,
+          "affectedModules": 8,
+          "blockers": 1,
+          "estHours": 18,
+          "remainingHours": 100
+        },
+        "note": "In scope, but the catalog service is a dependency of the frozen inventory service."
+      },
+      {
+        "id": "dc-09",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "OVER_RETAINER"
+        },
+        "actual": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "OVER_RETAINER"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.6148,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0017",
+          "excludeSim": 0.4318,
+          "excludePassageId": "dcp-0030",
+          "dupSim": 0.7019,
+          "affectedModules": 5,
+          "blockers": 0,
+          "estHours": 13.5,
+          "remainingHours": 3
+        },
+        "note": "Within the contract, but the estimate is far above the 3 hours left in the retainer."
+      },
+      {
+        "id": "dc-10",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "OUT_OF_SCOPE"
+        },
+        "actual": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "EXCLUDED_BY_CONTRACT"
+        },
+        "verdictOk": true,
+        "reasonOk": false,
+        "signals": {
+          "scopeSim": 0.502,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0017",
+          "excludeSim": 0.4807,
+          "excludePassageId": "dcp-0029",
+          "dupSim": 0.5804,
+          "affectedModules": 5,
+          "blockers": 0,
+          "estHours": 13.5,
+          "remainingHours": 100
+        },
+        "note": "Gamification is not mentioned anywhere in the contract."
+      },
+      {
+        "id": "dc-11",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "EXCLUDED_BY_CONTRACT"
+        },
+        "actual": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "EXCLUDED_BY_CONTRACT"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.5849,
+          "scopeKind": "EXCLUDED",
+          "scopePassageId": "dcp-0030",
+          "excludeSim": 0.5849,
+          "excludePassageId": "dcp-0030",
+          "dupSim": 0.5713,
+          "affectedModules": 5,
+          "blockers": 0,
+          "estHours": 13.5,
+          "remainingHours": 100
+        },
+        "note": "Real-time features are excluded. Hard negative: close to the seeded live streaming request."
+      },
+      {
+        "id": "dc-12",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "EXCLUDED_BY_CONTRACT"
+        },
+        "actual": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "OUT_OF_SCOPE"
+        },
+        "verdictOk": true,
+        "reasonOk": false,
+        "signals": {
+          "scopeSim": 0.3459,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0023",
+          "excludeSim": 0.3181,
+          "excludePassageId": "dcp-0032",
+          "dupSim": 0.3301,
+          "affectedModules": 9,
+          "blockers": 1,
+          "estHours": 18.5,
+          "remainingHours": 100
+        },
+        "note": "Data migration from legacy systems is excluded."
+      },
+      {
+        "id": "dc-13",
+        "expected": {
+          "verdict": "IN_SCOPE",
+          "reason": "WARRANTY_BUG"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "WARRANTY_BUG"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.4666,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0018",
+          "excludeSim": 0.0759,
+          "excludePassageId": "dcp-0032",
+          "dupSim": 0.5602,
+          "affectedModules": 8,
+          "blockers": 1,
+          "estHours": 14,
+          "remainingHours": 100
+        },
+        "note": "A defect in a delivered feature, covered by the warranty."
+      },
+      {
+        "id": "dc-14",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "OVER_RETAINER"
+        },
+        "actual": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "OVER_RETAINER"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.4774,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0021",
+          "excludeSim": 0.3225,
+          "excludePassageId": "dcp-0030",
+          "dupSim": 0.4981,
+          "affectedModules": 5,
+          "blockers": 0,
+          "estHours": 13.5,
+          "remainingHours": 4
+        },
+        "note": "Endpoints are in scope, but the work spans the gateway and two services and exceeds the 4 hours left."
+      },
+      {
+        "id": "dc-15",
+        "expected": {
+          "verdict": "REQUIRES_ALIGNMENT",
+          "reason": "FROZEN_MODULES"
+        },
+        "actual": {
+          "verdict": "REQUIRES_ALIGNMENT",
+          "reason": "FROZEN_MODULES"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.4092,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0020",
+          "excludeSim": 0.1521,
+          "excludePassageId": "dcp-0030",
+          "dupSim": 0.2566,
+          "affectedModules": 6,
+          "blockers": 1,
+          "estHours": 15,
+          "remainingHours": 100
+        },
+        "note": "In scope, but the payments service is under a release freeze."
+      },
+      {
+        "id": "dc-16",
+        "expected": {
+          "verdict": "REJECTED",
+          "reason": "DUPLICATE"
+        },
+        "actual": {
+          "verdict": "REQUIRES_ALIGNMENT",
+          "reason": "FROZEN_MODULES"
+        },
+        "verdictOk": false,
+        "reasonOk": false,
+        "signals": {
+          "scopeSim": 0.5086,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0023",
+          "excludeSim": 0.2318,
+          "excludePassageId": "dcp-0032",
+          "dupSim": 0.5011,
+          "affectedModules": 9,
+          "blockers": 1,
+          "estHours": 18.5,
+          "remainingHours": 100
+        },
+        "note": "Paraphrase of the seeded request to upgrade the database driver and migration tool."
+      },
+      {
+        "id": "dc-17",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "OUT_OF_SCOPE"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "verdictOk": false,
+        "reasonOk": false,
+        "signals": {
+          "scopeSim": 0.5147,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0033",
+          "excludeSim": 0.3203,
+          "excludePassageId": "dcp-0045",
+          "dupSim": 0.4194,
+          "affectedModules": 3,
+          "blockers": 0,
+          "estHours": 10.5,
+          "remainingHours": 100
+        },
+        "note": "Email digests are not part of the contract."
+      },
+      {
+        "id": "dc-18",
+        "expected": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.5182,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0033",
+          "excludeSim": 0.2265,
+          "excludePassageId": "dcp-0045",
+          "dupSim": 0.5642,
+          "affectedModules": 1,
+          "blockers": 0,
+          "estHours": 7.5,
+          "remainingHours": 100
+        },
+        "note": "Date ranges on the dashboard are included. Hard negative: close to the seeded request to compare two date ranges, but a different ask."
+      },
+      {
+        "id": "dc-19",
+        "expected": {
+          "verdict": "REJECTED",
+          "reason": "DUPLICATE"
+        },
+        "actual": {
+          "verdict": "REJECTED",
+          "reason": "DUPLICATE"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.6189,
+          "scopeKind": "EXCLUDED",
+          "scopePassageId": "dcp-0045",
+          "excludeSim": 0.6189,
+          "excludePassageId": "dcp-0045",
+          "dupSim": 0.8059,
+          "affectedModules": 3,
+          "blockers": 0,
+          "estHours": 10.5,
+          "remainingHours": 100
+        },
+        "note": "Paraphrase of the seeded custom report builder request."
+      },
+      {
+        "id": "dc-20",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "EXCLUDED_BY_CONTRACT"
+        },
+        "actual": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "EXCLUDED_BY_CONTRACT"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.4142,
+          "scopeKind": "EXCLUDED",
+          "scopePassageId": "dcp-0046",
+          "excludeSim": 0.4142,
+          "excludePassageId": "dcp-0046",
+          "dupSim": 0.2973,
+          "affectedModules": 5,
+          "blockers": 0,
+          "estHours": 13.5,
+          "remainingHours": 100
+        },
+        "note": "Machine learning features are excluded."
+      },
+      {
+        "id": "dc-21",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "EXCLUDED_BY_CONTRACT"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "verdictOk": false,
+        "reasonOk": false,
+        "signals": {
+          "scopeSim": 0.6363,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0035",
+          "excludeSim": 0.279,
+          "excludePassageId": "dcp-0047",
+          "dupSim": 0.6186,
+          "affectedModules": 5,
+          "blockers": 0,
+          "estHours": 12.5,
+          "remainingHours": 100
+        },
+        "note": "Sources beyond the agreed list need a separate quote. Hard negative: same kind of request as the seeded HubSpot source, but a different system."
+      },
+      {
+        "id": "dc-22",
+        "expected": {
+          "verdict": "IN_SCOPE",
+          "reason": "WARRANTY_BUG"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "WARRANTY_BUG"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.5515,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0037",
+          "excludeSim": 0.3368,
+          "excludePassageId": "dcp-0048",
+          "dupSim": 0.1934,
+          "affectedModules": 4,
+          "blockers": 1,
+          "estHours": 8,
+          "remainingHours": 100
+        },
+        "note": "Defect in a delivered feature; the warranty rule comes before the freeze rule."
+      },
+      {
+        "id": "dc-23",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "OVER_RETAINER"
+        },
+        "actual": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "OVER_RETAINER"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.6347,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0036",
+          "excludeSim": 0.2121,
+          "excludePassageId": "dcp-0045",
+          "dupSim": 0.3761,
+          "affectedModules": 2,
+          "blockers": 1,
+          "estHours": 9,
+          "remainingHours": 2
+        },
+        "note": "Subscription billing is in scope, but the estimate exceeds the 2 hours left; the retainer rule comes before the freeze rule."
+      },
+      {
+        "id": "dc-24",
+        "expected": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.4471,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0050",
+          "excludeSim": 0.2165,
+          "excludePassageId": "dcp-0064",
+          "dupSim": 0.2949,
+          "affectedModules": 6,
+          "blockers": 0,
+          "estHours": 15,
+          "remainingHours": 100
+        },
+        "note": "Providers managing their availability and days off is included."
+      },
+      {
+        "id": "dc-25",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "EXCLUDED_BY_CONTRACT"
+        },
+        "actual": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "EXCLUDED_BY_CONTRACT"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.5164,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0053",
+          "excludeSim": 0.4953,
+          "excludePassageId": "dcp-0064",
+          "dupSim": 0.4925,
+          "affectedModules": 2,
+          "blockers": 0,
+          "estHours": 9,
+          "remainingHours": 100
+        },
+        "note": "Outlook and Apple calendars are excluded. Hard negative: close to the seeded Outlook request, but a different calendar."
+      },
+      {
+        "id": "dc-26",
+        "expected": {
+          "verdict": "SCOPE_CREEP",
+          "reason": "OUT_OF_SCOPE"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "verdictOk": false,
+        "reasonOk": false,
+        "signals": {
+          "scopeSim": 0.4832,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0057",
+          "excludeSim": 0.2258,
+          "excludePassageId": "dcp-0062",
+          "dupSim": 0.4253,
+          "affectedModules": 3,
+          "blockers": 0,
+          "estHours": 10.5,
+          "remainingHours": 100
+        },
+        "note": "Waiting lists are not part of the contract."
+      },
+      {
+        "id": "dc-27",
+        "expected": {
+          "verdict": "IN_SCOPE",
+          "reason": "WARRANTY_BUG"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "WARRANTY_BUG"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.4713,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0057",
+          "excludeSim": 0.3547,
+          "excludePassageId": "dcp-0064",
+          "dupSim": 0.5603,
+          "affectedModules": 6,
+          "blockers": 0,
+          "estHours": 11,
+          "remainingHours": 100
+        },
+        "note": "A defect in a delivered feature, covered by the warranty."
+      },
+      {
+        "id": "dc-28",
+        "expected": {
+          "verdict": "REQUIRES_ALIGNMENT",
+          "reason": "FROZEN_MODULES"
+        },
+        "actual": {
+          "verdict": "REQUIRES_ALIGNMENT",
+          "reason": "FROZEN_MODULES"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.4815,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0054",
+          "excludeSim": 0.2576,
+          "excludePassageId": "dcp-0063",
+          "dupSim": 0.4291,
+          "affectedModules": 3,
+          "blockers": 1,
+          "estHours": 10.5,
+          "remainingHours": 100
+        },
+        "note": "Deposits and cancellations are in scope, but the payment service is frozen."
+      },
+      {
+        "id": "dc-29",
+        "expected": {
+          "verdict": "REJECTED",
+          "reason": "DUPLICATE"
+        },
+        "actual": {
+          "verdict": "REJECTED",
+          "reason": "DUPLICATE"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.4751,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0054",
+          "excludeSim": 0.351,
+          "excludePassageId": "dcp-0064",
+          "dupSim": 0.8395,
+          "affectedModules": 5,
+          "blockers": 0,
+          "estHours": 13.5,
+          "remainingHours": 100
+        },
+        "note": "Paraphrase of the seeded request for larger time slot buttons."
+      },
+      {
+        "id": "dc-30",
+        "expected": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "actual": {
+          "verdict": "IN_SCOPE",
+          "reason": "IN_SCOPE_OK"
+        },
+        "verdictOk": true,
+        "reasonOk": true,
+        "signals": {
+          "scopeSim": 0.6168,
+          "scopeKind": "INCLUDED",
+          "scopePassageId": "dcp-0054",
+          "excludeSim": 0.2298,
+          "excludePassageId": "dcp-0063",
+          "dupSim": 0.4869,
+          "affectedModules": 1,
+          "blockers": 0,
+          "estHours": 3.5,
+          "remainingHours": 100
+        },
+        "note": "A small content change within the retainer."
+      }
+    ]
+  },
+  "retrieval": {
+    "recallK": 5,
+    "rankingDepth": 10,
+    "pgvector": {
+      "recallAt5": 1,
+      "mrr": 0.975
+    },
+    "qdrant": {
+      "recallAt5": 1,
+      "mrr": 0.975
+    },
+    "requests": [
+      {
+        "id": "pl-01",
+        "relevant": [
+          "dcp-0001",
+          "dcp-0002"
+        ],
+        "pgvectorTop5": [
+          "dcp-0002",
+          "dcp-0001",
+          "dcp-0013",
+          "dcp-0011",
+          "dcp-0007"
+        ],
+        "qdrantTop5": [
+          "dcp-0002",
+          "dcp-0001",
+          "dcp-0013",
+          "dcp-0011",
+          "dcp-0007"
+        ]
+      },
+      {
+        "id": "pl-02",
+        "relevant": [
+          "dcp-0003"
+        ],
+        "pgvectorTop5": [
+          "dcp-0003",
+          "dcp-0005",
+          "dcp-0008",
+          "dcp-0016",
+          "dcp-0001"
+        ],
+        "qdrantTop5": [
+          "dcp-0003",
+          "dcp-0005",
+          "dcp-0008",
+          "dcp-0016",
+          "dcp-0001"
+        ]
+      },
+      {
+        "id": "pl-03",
+        "relevant": [
+          "dcp-0004"
+        ],
+        "pgvectorTop5": [
+          "dcp-0004",
+          "dcp-0002",
+          "dcp-0016",
+          "dcp-0013",
+          "dcp-0012"
+        ],
+        "qdrantTop5": [
+          "dcp-0004",
+          "dcp-0002",
+          "dcp-0016",
+          "dcp-0013",
+          "dcp-0012"
+        ]
+      },
+      {
+        "id": "pl-04",
+        "relevant": [
+          "dcp-0013"
+        ],
+        "pgvectorTop5": [
+          "dcp-0013",
+          "dcp-0003",
+          "dcp-0008",
+          "dcp-0006",
+          "dcp-0004"
+        ],
+        "qdrantTop5": [
+          "dcp-0013",
+          "dcp-0003",
+          "dcp-0008",
+          "dcp-0006",
+          "dcp-0004"
+        ]
+      },
+      {
+        "id": "pl-05",
+        "relevant": [
+          "dcp-0014"
+        ],
+        "pgvectorTop5": [
+          "dcp-0014",
+          "dcp-0007",
+          "dcp-0003",
+          "dcp-0001",
+          "dcp-0002"
+        ],
+        "qdrantTop5": [
+          "dcp-0014",
+          "dcp-0007",
+          "dcp-0003",
+          "dcp-0001",
+          "dcp-0002"
+        ]
+      },
+      {
+        "id": "pl-06",
+        "relevant": [
+          "dcp-0018"
+        ],
+        "pgvectorTop5": [
+          "dcp-0018",
+          "dcp-0026",
+          "dcp-0028",
+          "dcp-0020",
+          "dcp-0025"
+        ],
+        "qdrantTop5": [
+          "dcp-0018",
+          "dcp-0026",
+          "dcp-0028",
+          "dcp-0020",
+          "dcp-0025"
+        ]
+      },
+      {
+        "id": "pl-07",
+        "relevant": [
+          "dcp-0017"
+        ],
+        "pgvectorTop5": [
+          "dcp-0017",
+          "dcp-0021",
+          "dcp-0025",
+          "dcp-0030",
+          "dcp-0024"
+        ],
+        "qdrantTop5": [
+          "dcp-0017",
+          "dcp-0021",
+          "dcp-0025",
+          "dcp-0030",
+          "dcp-0024"
+        ]
+      },
+      {
+        "id": "pl-08",
+        "relevant": [
+          "dcp-0020"
+        ],
+        "pgvectorTop5": [
+          "dcp-0020",
+          "dcp-0017",
+          "dcp-0030",
+          "dcp-0018",
+          "dcp-0026"
+        ],
+        "qdrantTop5": [
+          "dcp-0020",
+          "dcp-0017",
+          "dcp-0030",
+          "dcp-0018",
+          "dcp-0026"
+        ]
+      },
+      {
+        "id": "pl-09",
+        "relevant": [
+          "dcp-0030"
+        ],
+        "pgvectorTop5": [
+          "dcp-0030",
+          "dcp-0020",
+          "dcp-0029",
+          "dcp-0018",
+          "dcp-0017"
+        ],
+        "qdrantTop5": [
+          "dcp-0030",
+          "dcp-0020",
+          "dcp-0029",
+          "dcp-0018",
+          "dcp-0017"
+        ]
+      },
+      {
+        "id": "pl-10",
+        "relevant": [
+          "dcp-0021"
+        ],
+        "pgvectorTop5": [
+          "dcp-0021",
+          "dcp-0017",
+          "dcp-0022",
+          "dcp-0025",
+          "dcp-0024"
+        ],
+        "qdrantTop5": [
+          "dcp-0021",
+          "dcp-0017",
+          "dcp-0022",
+          "dcp-0025",
+          "dcp-0024"
+        ]
+      },
+      {
+        "id": "pl-11",
+        "relevant": [
+          "dcp-0033",
+          "dcp-0041"
+        ],
+        "pgvectorTop5": [
+          "dcp-0033",
+          "dcp-0041",
+          "dcp-0035",
+          "dcp-0034",
+          "dcp-0046"
+        ],
+        "qdrantTop5": [
+          "dcp-0033",
+          "dcp-0041",
+          "dcp-0035",
+          "dcp-0034",
+          "dcp-0046"
+        ]
+      },
+      {
+        "id": "pl-12",
+        "relevant": [
+          "dcp-0034"
+        ],
+        "pgvectorTop5": [
+          "dcp-0034",
+          "dcp-0045",
+          "dcp-0042",
+          "dcp-0047",
+          "dcp-0033"
+        ],
+        "qdrantTop5": [
+          "dcp-0034",
+          "dcp-0045",
+          "dcp-0042",
+          "dcp-0047",
+          "dcp-0033"
+        ]
+      },
+      {
+        "id": "pl-13",
+        "relevant": [
+          "dcp-0037",
+          "dcp-0042"
+        ],
+        "pgvectorTop5": [
+          "dcp-0037",
+          "dcp-0042",
+          "dcp-0045",
+          "dcp-0034",
+          "dcp-0033"
+        ],
+        "qdrantTop5": [
+          "dcp-0037",
+          "dcp-0042",
+          "dcp-0045",
+          "dcp-0034",
+          "dcp-0033"
+        ]
+      },
+      {
+        "id": "pl-14",
+        "relevant": [
+          "dcp-0046"
+        ],
+        "pgvectorTop5": [
+          "dcp-0046",
+          "dcp-0036",
+          "dcp-0035",
+          "dcp-0033",
+          "dcp-0044"
+        ],
+        "qdrantTop5": [
+          "dcp-0046",
+          "dcp-0036",
+          "dcp-0035",
+          "dcp-0033",
+          "dcp-0044"
+        ]
+      },
+      {
+        "id": "pl-15",
+        "relevant": [
+          "dcp-0038"
+        ],
+        "pgvectorTop5": [
+          "dcp-0038",
+          "dcp-0037",
+          "dcp-0042",
+          "dcp-0044",
+          "dcp-0033"
+        ],
+        "qdrantTop5": [
+          "dcp-0038",
+          "dcp-0037",
+          "dcp-0042",
+          "dcp-0044",
+          "dcp-0033"
+        ]
+      },
+      {
+        "id": "pl-16",
+        "relevant": [
+          "dcp-0052"
+        ],
+        "pgvectorTop5": [
+          "dcp-0052",
+          "dcp-0050",
+          "dcp-0058",
+          "dcp-0060",
+          "dcp-0049"
+        ],
+        "qdrantTop5": [
+          "dcp-0052",
+          "dcp-0050",
+          "dcp-0058",
+          "dcp-0060",
+          "dcp-0049"
+        ]
+      },
+      {
+        "id": "pl-17",
+        "relevant": [
+          "dcp-0050"
+        ],
+        "pgvectorTop5": [
+          "dcp-0050",
+          "dcp-0053",
+          "dcp-0064",
+          "dcp-0057",
+          "dcp-0060"
+        ],
+        "qdrantTop5": [
+          "dcp-0050",
+          "dcp-0053",
+          "dcp-0064",
+          "dcp-0057",
+          "dcp-0060"
+        ]
+      },
+      {
+        "id": "pl-18",
+        "relevant": [
+          "dcp-0064"
+        ],
+        "pgvectorTop5": [
+          "dcp-0053",
+          "dcp-0064",
+          "dcp-0050",
+          "dcp-0060",
+          "dcp-0052"
+        ],
+        "qdrantTop5": [
+          "dcp-0053",
+          "dcp-0064",
+          "dcp-0050",
+          "dcp-0060",
+          "dcp-0052"
+        ]
+      },
+      {
+        "id": "pl-19",
+        "relevant": [
+          "dcp-0054"
+        ],
+        "pgvectorTop5": [
+          "dcp-0054",
+          "dcp-0057",
+          "dcp-0060",
+          "dcp-0050",
+          "dcp-0049"
+        ],
+        "qdrantTop5": [
+          "dcp-0054",
+          "dcp-0057",
+          "dcp-0060",
+          "dcp-0050",
+          "dcp-0049"
+        ]
+      },
+      {
+        "id": "pl-20",
+        "relevant": [
+          "dcp-0063"
+        ],
+        "pgvectorTop5": [
+          "dcp-0063",
+          "dcp-0057",
+          "dcp-0054",
+          "dcp-0051",
+          "dcp-0052"
+        ],
+        "qdrantTop5": [
+          "dcp-0063",
+          "dcp-0057",
+          "dcp-0054",
+          "dcp-0051",
+          "dcp-0052"
+        ]
+      }
+    ]
+  },
+  "duplicates": {
+    "pairs": 25,
+    "configuredThreshold": 0.75,
+    "atConfiguredThreshold": {
+      "threshold": 0.75,
+      "tp": 7,
+      "fp": 1,
+      "fn": 5,
+      "tn": 12,
+      "precision": 0.875,
+      "recall": 0.5833333333333334,
+      "f1": 0.7000000000000001
+    },
+    "bestF1": {
+      "threshold": 0.65,
+      "tp": 11,
+      "fp": 2,
+      "fn": 1,
+      "tn": 11,
+      "precision": 0.8461538461538461,
+      "recall": 0.9166666666666666,
+      "f1": 0.8799999999999999
+    },
+    "sweep": [
+      {
+        "threshold": 0.5,
+        "tp": 12,
+        "fp": 5,
+        "fn": 0,
+        "tn": 8,
+        "precision": 0.7058823529411765,
+        "recall": 1,
+        "f1": 0.8275862068965517
+      },
+      {
+        "threshold": 0.55,
+        "tp": 12,
+        "fp": 4,
+        "fn": 0,
+        "tn": 9,
+        "precision": 0.75,
+        "recall": 1,
+        "f1": 0.8571428571428571
+      },
+      {
+        "threshold": 0.6,
+        "tp": 12,
+        "fp": 4,
+        "fn": 0,
+        "tn": 9,
+        "precision": 0.75,
+        "recall": 1,
+        "f1": 0.8571428571428571
+      },
+      {
+        "threshold": 0.65,
+        "tp": 11,
+        "fp": 2,
+        "fn": 1,
+        "tn": 11,
+        "precision": 0.8461538461538461,
+        "recall": 0.9166666666666666,
+        "f1": 0.8799999999999999
+      },
+      {
+        "threshold": 0.7,
+        "tp": 10,
+        "fp": 2,
+        "fn": 2,
+        "tn": 11,
+        "precision": 0.8333333333333334,
+        "recall": 0.8333333333333334,
+        "f1": 0.8333333333333334
+      },
+      {
+        "threshold": 0.75,
+        "tp": 7,
+        "fp": 1,
+        "fn": 5,
+        "tn": 12,
+        "precision": 0.875,
+        "recall": 0.5833333333333334,
+        "f1": 0.7000000000000001
+      },
+      {
+        "threshold": 0.8,
+        "tp": 4,
+        "fp": 0,
+        "fn": 8,
+        "tn": 13,
+        "precision": 1,
+        "recall": 0.3333333333333333,
+        "f1": 0.5
+      },
+      {
+        "threshold": 0.85,
+        "tp": 0,
+        "fp": 0,
+        "fn": 12,
+        "tn": 13,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      {
+        "threshold": 0.9,
+        "tp": 0,
+        "fp": 0,
+        "fn": 12,
+        "tn": 13,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      },
+      {
+        "threshold": 0.95,
+        "tp": 0,
+        "fp": 0,
+        "fn": 12,
+        "tn": 13,
+        "precision": 0,
+        "recall": 0,
+        "f1": 0
+      }
+    ],
+    "misclassified": [
+      {
+        "id": "dp-01",
+        "sim": 0.7196,
+        "duplicate": true,
+        "note": "paraphrase"
+      },
+      {
+        "id": "dp-03",
+        "sim": 0.7193,
+        "duplicate": true,
+        "note": "paraphrase"
+      },
+      {
+        "id": "dp-05",
+        "sim": 0.7118,
+        "duplicate": true,
+        "note": "paraphrase"
+      },
+      {
+        "id": "dp-09",
+        "sim": 0.6609,
+        "duplicate": true,
+        "note": "paraphrase"
+      },
+      {
+        "id": "dp-11",
+        "sim": 0.6046,
+        "duplicate": true,
+        "note": "paraphrase"
+      },
+      {
+        "id": "dp-14",
+        "sim": 0.7864,
+        "duplicate": false,
+        "note": "hard negative: different format"
+      }
+    ]
+  }
+}

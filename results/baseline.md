@@ -1,7 +1,7 @@
 # Evaluation run: baseline
 
-- Generated: 2026-11-29T19:08:49.450Z
-- Git commit: 161aa40c0aa5e3f8bf8af3838556763d74f33b3a
+- Generated: 2026-12-04T17:01:22.898Z
+- Git commit: bb381158c1f3c6fb6a37fbedbdf1a7930295f1a3
 - Embedding model: Xenova/all-MiniLM-L6-v2
 - Primary vector store for the decisions: pgvector
 - Dataset: change_requests 240, contract_passages 320, pgvector_rows 560, qdrant_points 560
@@ -11,8 +11,10 @@
 ```json
 {
   "thetaScope": 0.5,
+  "thetaExclude": 1,
   "thetaDup": 0.75,
   "topK": 5,
+  "exclusionDepth": 20,
   "hoursPerModule": 1.5,
   "baseHours": {
     "FEATURE": 6,
@@ -28,9 +30,9 @@
 
 | file | sha256 |
 | --- | --- |
-| decision-cases.jsonl | `18240c4a84f056351cfb6ff313c80679a7972b407177e5939c77145e0223db35` |
-| passage-labels.jsonl | `fbeed39e298ca88ce0b7eb2e4f10f8348614ba5f8e220d6b44faa429daadac2a` |
-| duplicate-pairs.jsonl | `08b9e1b023ae075a752d60150d740e9e323e46ddcf3ee8ddf4b35fa0c9c9fe09` |
+| decision-cases.jsonl | `ee05e4bb5e0e9666aee9fc91f3ce4c8e59efab770333302d985930787e30b5c4` |
+| passage-labels.jsonl | `290ce3a8a7108ce33d41467839e89e17b0ae8a5ef270c10b55e079f5d192490c` |
+| duplicate-pairs.jsonl | `a220862a443e6f05b1c9a9b4eb12f909019be16558b01aafe9b193e7b78e3689` |
 
 ## Decisions
 
@@ -61,23 +63,23 @@
 
 ### Failures
 
-| case | expected | actual | scope sim | scope kind | dup sim | blockers | est / left (h) |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| dc-01 | IN_SCOPE / IN_SCOPE_OK | SCOPE_CREEP / OUT_OF_SCOPE | 0.50 | INCLUDED | 0.43 | 0 | 9 / 100 |
-| dc-02 | SCOPE_CREEP / OUT_OF_SCOPE | IN_SCOPE / IN_SCOPE_OK | 0.57 | INCLUDED | 0.46 | 0 | 12 / 100 |
-| dc-03 | SCOPE_CREEP / EXCLUDED_BY_CONTRACT | SCOPE_CREEP / OUT_OF_SCOPE | 0.38 | EXCLUDED | 0.26 | 1 | 18 / 100 |
-| dc-05 | IN_SCOPE / IN_SCOPE_OK | SCOPE_CREEP / OUT_OF_SCOPE | 0.42 | INCLUDED | 0.26 | 0 | 7.5 / 100 |
-| dc-10 | SCOPE_CREEP / OUT_OF_SCOPE | IN_SCOPE / IN_SCOPE_OK | 0.50 | INCLUDED | 0.58 | 0 | 13.5 / 100 |
-| dc-12 | SCOPE_CREEP / EXCLUDED_BY_CONTRACT | SCOPE_CREEP / OUT_OF_SCOPE | 0.35 | INCLUDED | 0.33 | 1 | 18.5 / 100 |
-| dc-14 | SCOPE_CREEP / OVER_RETAINER | SCOPE_CREEP / OUT_OF_SCOPE | 0.48 | INCLUDED | 0.50 | 0 | 13.5 / 4 |
-| dc-15 | REQUIRES_ALIGNMENT / FROZEN_MODULES | SCOPE_CREEP / OUT_OF_SCOPE | 0.41 | INCLUDED | 0.26 | 1 | 15 / 100 |
-| dc-16 | REJECTED / DUPLICATE | REQUIRES_ALIGNMENT / FROZEN_MODULES | 0.51 | INCLUDED | 0.50 | 1 | 18.5 / 100 |
-| dc-17 | SCOPE_CREEP / OUT_OF_SCOPE | IN_SCOPE / IN_SCOPE_OK | 0.51 | INCLUDED | 0.42 | 0 | 10.5 / 100 |
-| dc-20 | SCOPE_CREEP / EXCLUDED_BY_CONTRACT | SCOPE_CREEP / OUT_OF_SCOPE | 0.41 | EXCLUDED | 0.30 | 0 | 13.5 / 100 |
-| dc-21 | SCOPE_CREEP / EXCLUDED_BY_CONTRACT | IN_SCOPE / IN_SCOPE_OK | 0.64 | INCLUDED | 0.62 | 0 | 12.5 / 100 |
-| dc-24 | IN_SCOPE / IN_SCOPE_OK | SCOPE_CREEP / OUT_OF_SCOPE | 0.45 | INCLUDED | 0.29 | 0 | 15 / 100 |
-| dc-25 | SCOPE_CREEP / EXCLUDED_BY_CONTRACT | IN_SCOPE / IN_SCOPE_OK | 0.52 | INCLUDED | 0.49 | 0 | 9 / 100 |
-| dc-28 | REQUIRES_ALIGNMENT / FROZEN_MODULES | SCOPE_CREEP / OUT_OF_SCOPE | 0.48 | INCLUDED | 0.43 | 1 | 10.5 / 100 |
+| case | expected | actual | scope sim | scope kind | exclude sim | dup sim | blockers | est / left (h) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| dc-01 | IN_SCOPE / IN_SCOPE_OK | SCOPE_CREEP / OUT_OF_SCOPE | 0.50 | INCLUDED | 0.29 | 0.43 | 0 | 9 / 100 |
+| dc-02 | SCOPE_CREEP / OUT_OF_SCOPE | IN_SCOPE / IN_SCOPE_OK | 0.57 | INCLUDED | 0.42 | 0.46 | 0 | 12 / 100 |
+| dc-03 | SCOPE_CREEP / EXCLUDED_BY_CONTRACT | SCOPE_CREEP / OUT_OF_SCOPE | 0.38 | EXCLUDED | 0.38 | 0.26 | 1 | 18 / 100 |
+| dc-05 | IN_SCOPE / IN_SCOPE_OK | SCOPE_CREEP / OUT_OF_SCOPE | 0.42 | INCLUDED | 0.05 | 0.26 | 0 | 7.5 / 100 |
+| dc-10 | SCOPE_CREEP / OUT_OF_SCOPE | IN_SCOPE / IN_SCOPE_OK | 0.50 | INCLUDED | 0.48 | 0.58 | 0 | 13.5 / 100 |
+| dc-12 | SCOPE_CREEP / EXCLUDED_BY_CONTRACT | SCOPE_CREEP / OUT_OF_SCOPE | 0.35 | INCLUDED | 0.32 | 0.33 | 1 | 18.5 / 100 |
+| dc-14 | SCOPE_CREEP / OVER_RETAINER | SCOPE_CREEP / OUT_OF_SCOPE | 0.48 | INCLUDED | 0.32 | 0.50 | 0 | 13.5 / 4 |
+| dc-15 | REQUIRES_ALIGNMENT / FROZEN_MODULES | SCOPE_CREEP / OUT_OF_SCOPE | 0.41 | INCLUDED | 0.15 | 0.26 | 1 | 15 / 100 |
+| dc-16 | REJECTED / DUPLICATE | REQUIRES_ALIGNMENT / FROZEN_MODULES | 0.51 | INCLUDED | 0.23 | 0.50 | 1 | 18.5 / 100 |
+| dc-17 | SCOPE_CREEP / OUT_OF_SCOPE | IN_SCOPE / IN_SCOPE_OK | 0.51 | INCLUDED | 0.32 | 0.42 | 0 | 10.5 / 100 |
+| dc-20 | SCOPE_CREEP / EXCLUDED_BY_CONTRACT | SCOPE_CREEP / OUT_OF_SCOPE | 0.41 | EXCLUDED | 0.41 | 0.30 | 0 | 13.5 / 100 |
+| dc-21 | SCOPE_CREEP / EXCLUDED_BY_CONTRACT | IN_SCOPE / IN_SCOPE_OK | 0.64 | INCLUDED | 0.28 | 0.62 | 0 | 12.5 / 100 |
+| dc-24 | IN_SCOPE / IN_SCOPE_OK | SCOPE_CREEP / OUT_OF_SCOPE | 0.45 | INCLUDED | 0.22 | 0.29 | 0 | 15 / 100 |
+| dc-25 | SCOPE_CREEP / EXCLUDED_BY_CONTRACT | IN_SCOPE / IN_SCOPE_OK | 0.52 | INCLUDED | 0.50 | 0.49 | 0 | 9 / 100 |
+| dc-28 | REQUIRES_ALIGNMENT / FROZEN_MODULES | SCOPE_CREEP / OUT_OF_SCOPE | 0.48 | INCLUDED | 0.26 | 0.43 | 1 | 10.5 / 100 |
 
 ## Passage retrieval
 
