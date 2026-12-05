@@ -1,7 +1,7 @@
 # Evaluation run: tuned
 
-- Generated: 2026-12-05T16:02:29.849Z
-- Git commit: 8c44f863a640505d354fe8b2bd5ecafbf10df6a4 (the working tree had uncommitted changes)
+- Generated: 2026-12-05T16:06:18.371Z
+- Git commit: d7008488b98a9629ef3ecf6b094b6e544ca0c26b
 - Embedding model: Xenova/all-MiniLM-L6-v2
 - Primary vector store for the decisions: pgvector
 - Dataset: change_requests 240, contract_passages 320, pgvector_rows 560, qdrant_points 560
