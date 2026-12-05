@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-04T17:36:45.181Z",
+  "generatedAt": "2026-12-05T15:44:21.319Z",
   "git": {
-    "commit": "0d35400ad1965f45242c587001b37915793050a5"
+    "commit": "81c2f4b5a4a376feae139ee4fb2d33cf7b288154"
   },
   "fixtures": {
     "decision-cases.jsonl": "ee05e4bb5e0e9666aee9fc91f3ce4c8e59efab770333302d985930787e30b5c4",

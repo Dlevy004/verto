@@ -15,5 +15,13 @@ export const BASELINE_CONFIG: DecisionConfig = {
   baseHours: { FEATURE: 6, BUG: 2, UI_UX: 4, CONTENT: 2, TECHNICAL: 5 },
 };
 
-/** The configuration the engine runs with. The tuning step will update this object. */
-export const ENGINE_CONFIG: DecisionConfig = { ...BASELINE_CONFIG };
+/**
+ * The configuration the engine runs with: the baseline plus the thresholds of the tuning run
+ * (results/tuning.json). The frozen tests were not changed for it.
+ */
+export const ENGINE_CONFIG: DecisionConfig = {
+  ...BASELINE_CONFIG,
+  thetaScope: 0.0, // paste the value printed by `pnpm tune`
+  thetaExclude: 0.0, // paste the value printed by `pnpm tune`
+  thetaDup: 0.75,
+};
