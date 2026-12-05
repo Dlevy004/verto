@@ -21,7 +21,7 @@ export const BASELINE_CONFIG: DecisionConfig = {
  */
 export const ENGINE_CONFIG: DecisionConfig = {
   ...BASELINE_CONFIG,
-  thetaScope: 0.0, // paste the value printed by `pnpm tune`
-  thetaExclude: 0.0, // paste the value printed by `pnpm tune`
+  thetaScope: 0.37,
+  thetaExclude: 0.47,
   thetaDup: 0.75,
 };
