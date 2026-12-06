@@ -1,7 +1,8 @@
 # Tuning result: baseline vs tuned
 
-- Baseline run: bb381158c1f3c6fb6a37fbedbdf1a7930295f1a3, tuned run: d7008488b98a9629ef3ecf6b094b6e544ca0c26b
-- Same frozen test files in both runs (the SHA-256 hashes of the test files are equal). The pgvector corpus is not covered by this check.
+- Baseline run: bb381158c1f3c6fb6a37fbedbdf1a7930295f1a3, tuned run: d0b7c4487c340b6e7fea2a920cc9bfdb1c9f53b1
+- Same frozen test files in both runs (the SHA-256 hashes of the test files are equal). This check does not cover the vector corpus.
+- The signals collected for all 30 decision cases are identical in both runs, so only the thresholds differ.
 
 ## Summary
 
