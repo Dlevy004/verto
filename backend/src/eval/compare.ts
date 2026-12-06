@@ -18,6 +18,7 @@ export const BASELINE_FAILURE_CLASSES: Record<string, string[]> = {
 
 /** The part of results/tuning.json that the comparison needs. */
 export interface TuningSummary {
+  fixtures: Record<string, string>; // SHA-256 of the test files the tuning was made with
   duplicate: { used: number; pairsOptimum: { threshold: number; f1: number } };
   decisions: {
     tuned: DecisionConfig;
@@ -65,9 +66,25 @@ function label(x: { verdict: string; reason: string }): string {
   return `${x.verdict} / ${x.reason}`;
 }
 
+/** The settings that the tuning is allowed to change. */
+const TUNED_KEYS: readonly string[] = ['thetaScope', 'thetaExclude', 'thetaDup'];
+
+/**
+ * Returns the ids of the cases whose collected signals differ between two runs.
+ * The signals do not depend on the thresholds, so a difference means that the data changed.
+ */
+export function changedSignals(before: EvalReport, after: EvalReport): string[] {
+  const afterSignals = new Map(
+    after.decisions.cases.map((c) => [c.id, JSON.stringify(c.signals)]),
+  );
+  return before.decisions.cases
+    .filter((c) => afterSignals.get(c.id) !== JSON.stringify(c.signals))
+    .map((c) => c.id);
+}
+
 /**
  * Stops when two runs cannot be compared fairly: different test files, different data,
- * or different decision cases.
+ * different decision cases, or settings other than the thresholds.
  */
 export function assertComparable(before: EvalReport, after: EvalReport): void {
   const files = new Set([...Object.keys(before.fixtures), ...Object.keys(after.fixtures)]);
@@ -82,13 +99,51 @@ export function assertComparable(before: EvalReport, after: EvalReport): void {
   if (ids(before) !== ids(after)) {
     throw new Error('The runs contain different decision cases');
   }
+
+  // Only the thresholds may differ: every other setting changes the collected signals.
+  const otherSettings = configDiff(before.config, after.config).filter(
+    (d) => !TUNED_KEYS.includes(d.key),
+  );
+  if (otherSettings.length > 0) {
+    throw new Error(
+      `The runs differ in settings other than the thresholds: ${otherSettings.map((d) => d.key).join(', ')}`,
+    );
+  }
+
+  // Equal test files and equal dataset sizes do not prove equal data (for example, a frozen
+  // module can change). The collected signals prove it for every decision case.
+  const changed = changedSignals(before, after);
+  if (changed.length > 0) {
+    throw new Error(
+      `The collected signals differ between the runs for: ${changed.join(', ')}. ` +
+        'The data changed between the runs, so the threshold gains cannot be reported.',
+    );
+  }
 }
 
 /**
- * Stops when the tuned run does not use the thresholds of the tuning result, or gives a
- * different in-sample score. Both would mean that the two runs belong to different states.
+ * Stops when the tuned run does not belong to the tuning result: different test files,
+ * a different number of cases, other thresholds, or a different in-sample score.
+ * Without this, a stale tuning.json could be combined with a refreshed evaluation.
  */
 export function assertTunedMatchesTuning(tuned: EvalReport, tuning: TuningSummary): void {
+  const files = new Set([...Object.keys(tuned.fixtures), ...Object.keys(tuning.fixtures)]);
+  const differentFiles = [...files].filter((f) => tuned.fixtures[f] !== tuning.fixtures[f]);
+  if (differentFiles.length > 0) {
+    throw new Error(
+      `The tuning result was made with different test files: ${differentFiles.join(', ')}. ` +
+        'Run the tuning again.',
+    );
+  }
+
+  const total = tuned.decisions.total;
+  if (tuning.decisions.inSample.total !== total || tuning.decisions.leaveOneOut.total !== total) {
+    throw new Error(
+      `The tuning result covers ${tuning.decisions.inSample.total} cases, but the evaluation has ${total}. ` +
+        'Run the tuning again.',
+    );
+  }
+
   const keys = ['thetaScope', 'thetaExclude', 'thetaDup'] as const;
   const wrong = keys.filter((k) => tuned.config[k] !== tuning.decisions.tuned[k]);
   if (wrong.length > 0) {
@@ -200,7 +255,8 @@ export function renderComparison(
     '# Tuning result: baseline vs tuned',
     '',
     `- Baseline run: ${baseline.git.commit ?? 'unknown'}, tuned run: ${tuned.git.commit ?? 'unknown'}`,
-    `- Same frozen tests and same data in both runs (the SHA-256 hashes of the test files are equal).`,
+    '- Same frozen test files in both runs (the SHA-256 hashes of the test files are equal). This check does not cover the vector corpus.',
+    `- The signals collected for all ${c.after.total} decision cases are identical in both runs, so only the thresholds differ.`,
     '',
     '## Summary',
     '',

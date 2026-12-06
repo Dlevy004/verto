@@ -85,7 +85,8 @@ export function scoreDecisions(collected: CollectedCase[], config: DecisionConfi
   for (const { testCase, signals, detail } of collected) {
     const outcome = decide(signals, config);
     const shadow = (detail.vector as { shadow: { sameTop1: boolean } }).shadow;
-    if (shadow.sameTop1) agreeing++;
+    // Two empty result lists look like an agreement (undefined === undefined): not a passage.
+    if (shadow.sameTop1 && signals.scopePassageId !== null) agreeing++;
 
     const actual = { verdict: outcome.verdict, reason: outcome.reasonCodes[0] };
     results.push({

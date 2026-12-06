@@ -1,4 +1,4 @@
-import { BASELINE_CONFIG, ENGINE_CONFIG } from './engine.config';
+import { BASELINE_CONFIG, configForRun, ENGINE_CONFIG } from './engine.config';
 
 /** Sanity checks that catch placeholder or mistyped values before an evaluation run. */
 describe('ENGINE_CONFIG', () => {
@@ -24,5 +24,16 @@ describe('BASELINE_CONFIG', () => {
       hoursPerModule: 1.5,
       baseHours: { FEATURE: 6, BUG: 2, UI_UX: 4, CONTENT: 2, TECHNICAL: 5 },
     });
+  });
+});
+
+describe('configForRun', () => {
+  it('uses the baseline configuration for the baseline run', () => {
+    expect(configForRun('baseline')).toBe(BASELINE_CONFIG);
+  });
+
+  it('uses the engine configuration for every other run', () => {
+    expect(configForRun('tuned')).toBe(ENGINE_CONFIG);
+    expect(configForRun('latest')).toBe(ENGINE_CONFIG);
   });
 });

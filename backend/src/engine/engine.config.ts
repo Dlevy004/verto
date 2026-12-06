@@ -25,3 +25,11 @@ export const ENGINE_CONFIG: DecisionConfig = {
   thetaExclude: 0.47,
   thetaDup: 0.75,
 };
+
+/**
+ * Chooses the configuration of an evaluation run. The run called "baseline" is the
+ * pre-tuning reference, so it must always use BASELINE_CONFIG; every other run uses ENGINE_CONFIG.
+ */
+export function configForRun(name: string): DecisionConfig {
+  return name === 'baseline' ? BASELINE_CONFIG : ENGINE_CONFIG;
+}

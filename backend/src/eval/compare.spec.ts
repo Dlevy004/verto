@@ -1,6 +1,8 @@
 import { DecisionConfig } from '../engine/decide';
 import {
+  TuningSummary,
   assertComparable,
+  assertTunedMatchesTuning,
   classifyChange,
   compareRuns,
   configDiff,
@@ -136,5 +138,84 @@ describe('configDiff', () => {
       { key: 'thetaScope', before: '0.5', after: '0.4' },
       { key: 'thetaExclude', before: '1', after: '0.42' },
     ]);
+  });
+});
+
+describe('assertComparable: data state and settings', () => {
+  it('stops when the collected signals of a case differ', () => {
+    const before = makeReport('baseline', { 'dc-01': true });
+    const after = makeReport('tuned', { 'dc-01': true });
+    after.decisions.cases[0].signals.blockers = 1; // for example a frozen module changed
+    expect(() => assertComparable(before, after)).toThrow(/collected signals differ.*dc-01/);
+  });
+
+  it('stops when a setting other than a threshold differs', () => {
+    const before = makeReport('baseline', { 'dc-01': true });
+    const after = makeReport('tuned', { 'dc-01': true }, undefined, {
+      ...CONFIG,
+      hoursPerModule: 2,
+    });
+    expect(() => assertComparable(before, after)).toThrow(/other than the thresholds/);
+  });
+
+  it('accepts runs that differ only in the thresholds', () => {
+    const before = makeReport('baseline', { 'dc-01': true });
+    const after = makeReport('tuned', { 'dc-01': true }, undefined, {
+      ...CONFIG,
+      thetaScope: 0.37,
+      thetaExclude: 0.47,
+    });
+    expect(() => assertComparable(before, after)).not.toThrow();
+  });
+});
+
+/** Builds a tuning summary that matches a tuned report, with optional differences. */
+function makeTuning(
+  report: EvalReport,
+  over: { fixtures?: Record<string, string>; total?: number; reasonCorrect?: number } = {},
+): TuningSummary {
+  const total = over.total ?? report.decisions.total;
+  return {
+    fixtures: over.fixtures ?? report.fixtures,
+    duplicate: { used: 0.75, pairsOptimum: { threshold: 0.64, f1: 0.88 } },
+    decisions: {
+      tuned: report.config,
+      inSample: {
+        reasonCorrect: over.reasonCorrect ?? report.decisions.reasonCorrect,
+        verdictCorrect: 0,
+        total,
+      },
+      leaveOneOut: { correct: 0, total },
+      optimalRegion: { count: 1, thetaScope: [0.3, 0.4], thetaExclude: [0.4, 0.5] },
+    },
+  };
+}
+
+describe('assertTunedMatchesTuning', () => {
+  const tuned = makeReport('tuned', { 'dc-01': true, 'dc-02': false });
+
+  it('accepts a tuning result that belongs to the run', () => {
+    expect(() => assertTunedMatchesTuning(tuned, makeTuning(tuned))).not.toThrow();
+  });
+
+  it('stops when the tuning used different test files', () => {
+    const tuning = makeTuning(tuned, { fixtures: { 'a.jsonl': 'other-hash' } });
+    expect(() => assertTunedMatchesTuning(tuned, tuning)).toThrow(/different test files/);
+  });
+
+  it('stops when the number of cases differs', () => {
+    const tuning = makeTuning(tuned, { total: 30 });
+    expect(() => assertTunedMatchesTuning(tuned, tuning)).toThrow(/covers 30 cases/);
+  });
+
+  it('stops when the thresholds differ', () => {
+    const tuning = makeTuning(tuned);
+    tuning.decisions.tuned = { ...tuned.config, thetaScope: 0.1 };
+    expect(() => assertTunedMatchesTuning(tuned, tuning)).toThrow(/thetaScope/);
+  });
+
+  it('stops when the in-sample score differs', () => {
+    const tuning = makeTuning(tuned, { reasonCorrect: 2 });
+    expect(() => assertTunedMatchesTuning(tuned, tuning)).toThrow(/promised 2/);
   });
 });
