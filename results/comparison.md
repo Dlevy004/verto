@@ -1,7 +1,7 @@
 # Tuning result: baseline vs tuned
 
 - Baseline run: bb381158c1f3c6fb6a37fbedbdf1a7930295f1a3, tuned run: d7008488b98a9629ef3ecf6b094b6e544ca0c26b
-- Same frozen tests and same data in both runs (the SHA-256 hashes of the test files are equal).
+- Same frozen test files in both runs (the SHA-256 hashes of the test files are equal). The pgvector corpus is not covered by this check.
 
 ## Summary
 
