@@ -14,6 +14,9 @@ export type ReasonCode =
   | 'FROZEN_MODULES'
   | 'IN_SCOPE_OK';
 
+/** The value of thetaExclude that switches the exclusion signal off. */
+export const EXCLUSION_OFF = 1;
+
 /** All thresholds and parameters of the decision engine. */
 export interface DecisionConfig {
   /** Below this similarity to the closest contract passage, a request is out of scope. */
@@ -80,7 +83,11 @@ export function estimateHours(
  * or the closest passage overall is an exclusion that passes the scope threshold.
  */
 function isExcluded(s: DecisionSignals, cfg: DecisionConfig): boolean {
-  const foundExclusion = s.excludeSim !== null && s.excludeSim >= cfg.thetaExclude;
+  // At EXCLUSION_OFF the signal is disabled, even when a similarity reaches 1
+  // (identical texts) or goes a little above 1 because of rounding.
+  const signalEnabled = cfg.thetaExclude < EXCLUSION_OFF;
+  const foundExclusion =
+    signalEnabled && s.excludeSim !== null && s.excludeSim >= cfg.thetaExclude;
   const closestIsExclusion =
     s.scopeKind === 'EXCLUDED' && s.scopeSim !== null && s.scopeSim >= cfg.thetaScope;
   return foundExclusion || closestIsExclusion;

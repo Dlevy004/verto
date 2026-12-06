@@ -131,12 +131,25 @@ describe('decide', () => {
     expect(r.reasonCodes).toEqual(['WARRANTY_BUG']);
   });
 
-  it('thetaExclude = 1 switches the exclusion signal off', () => {
+  it('thetaExclude = 1 switches the exclusion signal off, even for a similarity of exactly 1', () => {
+    const off = { ...CONFIG, thetaExclude: 1 };
+    for (const excludeSim of [0.99, 1, 1.0000001]) {
+      const r = decide({ ...base, excludeSim, excludePassageId: 'dcp-0013' }, off);
+      expect(r.reasonCodes).toEqual(['IN_SCOPE_OK']);
+    }
+  });
+
+  it('thetaExclude = 1 keeps the closest-passage exclusion active', () => {
     const r = decide(
-      { ...base, excludeSim: 0.99, excludePassageId: 'dcp-0013' },
+      { ...base, scopeKind: 'EXCLUDED', scopeSim: 0.7 },
       { ...CONFIG, thetaExclude: 1 },
     );
-    expect(r.reasonCodes).toEqual(['IN_SCOPE_OK']);
+    expect(r.reasonCodes).toEqual(['EXCLUDED_BY_CONTRACT']);
+  });
+
+  it('an enabled exclusion threshold matches inclusively', () => {
+    const r = decide({ ...base, excludeSim: 0.4, excludePassageId: 'dcp-0013' }, CONFIG);
+    expect(r.reasonCodes).toEqual(['EXCLUDED_BY_CONTRACT']);
   });
 });
 

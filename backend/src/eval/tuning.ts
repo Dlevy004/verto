@@ -1,9 +1,8 @@
-import { DecisionConfig, decide } from '../engine/decide';
+import { DecisionConfig, EXCLUSION_OFF, decide } from '../engine/decide';
 import type { CollectedCase } from './collect';
 import { ScoredPair, ThresholdResult, mean, sweepThresholds } from './metrics';
 
-/** The value of thetaExclude that switches the exclusion signal off. */
-export const EXCLUSION_OFF = 1;
+export { EXCLUSION_OFF };
 
 /** The two thresholds that are searched on the decision cases. */
 export interface Candidate {
