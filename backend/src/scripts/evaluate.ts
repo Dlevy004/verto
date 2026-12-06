@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { QdrantClient } from '@qdrant/js-client-rest';
 import { Pool } from 'pg';
 import { EMBEDDING_MODEL } from '../embeddings/embedder';
-import { ENGINE_CONFIG } from '../engine/engine.config';
+import { configForRun } from '../engine/engine.config';
 import { loadFixtures } from '../eval/frozen';
 import { EvalReport, renderMarkdown } from '../eval/report';
 import { runDecisionEval, runDuplicateEval, runRetrievalEval } from '../eval/run-eval';
@@ -35,7 +35,13 @@ async function main() {
     if (!/^[a-z0-9-]+$/.test(name)) {
         throw new Error('The run name may only contain lowercase letters, digits and dashes');
     }
+
+    // The baseline run must use the pre-tuning values, whatever ENGINE_CONFIG says now.
+    const config = configForRun(name);
+
     const jsonPath = resolve(RESULTS_DIR, `${name}.json`);
+    // Read the frozen tests once, before anything is evaluated. The report reuses these hashes.
+    const fixtures = loadFixtures();
     if (name === 'baseline' && existsSync(jsonPath)) {
         throw new Error(
             'results/baseline.json already exists. The baseline is the pre-tuning reference: ' +
@@ -68,14 +74,11 @@ async function main() {
         const loaded = loadFixtures();
 
         const decisions = await runDecisionEval(
-            { pool, qdrant, read: neo.read, config: ENGINE_CONFIG, primaryVector: 'pgvector' },
-            loaded.decisionCases.records,
+        { pool, qdrant, read: neo.read, config, primaryVector: 'pgvector' },
+        fixtures.decisionCases,
         );
-        const retrieval = await runRetrievalEval(pool, qdrant, loaded.passageLabels.records);
-        const duplicates = await runDuplicateEval(
-            loaded.duplicatePairs.records,
-            ENGINE_CONFIG.thetaDup,
-        );
+        const retrieval = await runRetrievalEval(pool, qdrant, fixtures.passageLabels);
+        const duplicates = await runDuplicateEval(fixtures.duplicatePairs, config.thetaDup);
 
         const status = git(['status', '--porcelain']);
         const report: EvalReport = {
@@ -87,12 +90,8 @@ async function main() {
             },
             embeddingModel: EMBEDDING_MODEL,
             primaryVector: 'pgvector',
-            config: ENGINE_CONFIG,
-            fixtures: {
-                [loaded.decisionCases.file]: loaded.decisionCases.hash,
-                [loaded.passageLabels.file]: loaded.passageLabels.hash,
-                [loaded.duplicatePairs.file]: loaded.duplicatePairs.hash,
-            },
+            config,
+            fixtures: fixtures.hashes,
             dataset,
             decisions,
             retrieval,
@@ -119,6 +118,7 @@ async function main() {
                     actual: `${c.actual.verdict} / ${c.actual.reason}`,
                     scopeSim: c.signals.scopeSim,
                     scopeKind: c.signals.scopeKind,
+                    excludeSim: c.signals.excludeSim,
                     dupSim: c.signals.dupSim,
                     blockers: c.signals.blockers,
                     est: c.signals.estHours,
