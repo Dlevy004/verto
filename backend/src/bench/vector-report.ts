@@ -1,5 +1,5 @@
 import { mdTable } from '../eval/report';
-import { BenchmarkResult, ConfigSummary, FilterMode, QdrantInfo } from './vector-bench';
+import { BenchmarkResult, ConfigSummary, FilterMode } from './vector-bench';
 
 /** The full benchmark report that is saved in results/vector-benchmark.json. */
 export interface VectorBenchReport {
@@ -11,7 +11,6 @@ export interface VectorBenchReport {
   repeats: number;
   topK: number;
   hnswPgvector: { m: number; ef_construction: number };
-  qdrant: QdrantInfo;
   result: BenchmarkResult;
 }
 
@@ -45,6 +44,7 @@ function configTable(configs: ConfigSummary[], filter: FilterMode): string {
 export function renderVectorReport(r: VectorBenchReport): string {
   const { result } = r;
   const corpus = result.corpus;
+  const q = result.qdrant;
 
   return [
     '# Vector benchmark: pgvector vs Qdrant',
@@ -53,7 +53,8 @@ export function renderVectorReport(r: VectorBenchReport): string {
     `- Git commit: ${r.git.commit ?? 'unknown'}${r.git.dirty ? ' (the working tree had uncommitted changes)' : ''}`,
     `- Embedding model: ${r.embeddingModel} (normalized vectors, cosine distance)`,
     `- Queries: ${r.queriesFile}, SHA-256 \`${r.queriesSha256}\``,
-    `- Corpus: ${corpus.rows} rows in pgvector, ${corpus.qdrantPoints} points in Qdrant, same text ids in both`,
+    `- Corpus: ${corpus.rows} vectors in pgvector and in Qdrant. Checked before the timing: same ids, same project of every id, same embeddings (largest difference of a vector value: ${corpus.maxVectorDifference.toExponential(2)})`,
+    `- Corpus fingerprint (SHA-256 of the ids, projects and rounded embeddings of the pgvector table): \`${corpus.digest}\``,
     `- Filter: one project, ${corpus.filteredRows.min} to ${corpus.filteredRows.max} rows = ${num(corpus.selectivityPercent, 1)}% of the corpus`,
     `- Every search asks for the top ${r.topK}; latency: ${r.repeats} timed rounds of the 20 queries after one warm-up round`,
     '',
@@ -62,11 +63,11 @@ export function renderVectorReport(r: VectorBenchReport): string {
     mdTable(
       ['', 'pgvector', 'Qdrant'],
       [
-        ['version', result.pg.version, r.qdrant.version],
+        ['version', result.pg.version, q.version],
         [
           'HNSW build',
           `m=${r.hnswPgvector.m}, ef_construction=${r.hnswPgvector.ef_construction}`,
-          `m=${r.qdrant.hnsw.m}, ef_construct=${r.qdrant.hnsw.ef_construct}`,
+          `m=${q.hnsw.m}, ef_construct=${q.hnsw.ef_construct}`,
         ],
         [
           'search setting',
@@ -81,7 +82,12 @@ export function renderVectorReport(r: VectorBenchReport): string {
         [
           'filter support',
           'WHERE clause, applied after the index scan; hnsw.iterative_scan tested: off, relaxed_order, strict_order',
-          `payload indexes: ${r.qdrant.payloadIndexes.join(', ')}`,
+          `payload indexes: ${q.payloadIndexes.join(', ')}`,
+        ],
+        [
+          'index state',
+          'HNSW index on a temporary table (the only index of the table)',
+          `collection ${q.collection}: ${q.indexedVectors} of ${q.points} vectors indexed; indexing_threshold=${q.optimizer.indexingThreshold} KB, default_segment_number=${q.optimizer.defaultSegmentNumber}, full_scan_threshold=${q.hnsw.full_scan_threshold} KB`,
         ],
       ],
     ),
@@ -100,10 +106,7 @@ export function renderVectorReport(r: VectorBenchReport): string {
     '',
     mdTable(
       ['filter', 'shared ids (mean / min)'],
-      result.exactOverlap.map((o) => [
-        o.filter,
-        `${num(o.shared.mean, 2)} / ${o.shared.min}`,
-      ]),
+      result.exactOverlap.map((o) => [o.filter, `${num(o.shared.mean, 2)} / ${o.shared.min}`]),
     ),
     '',
     'Approximate search (pgvector setting against Qdrant with the same ef):',
@@ -127,6 +130,8 @@ export function renderVectorReport(r: VectorBenchReport): string {
     '## Notes',
     '',
     '- The pgvector runs use a temporary copy of the vectors with only the HNSW index, so the planner cannot choose the B-tree index on project_id and return exact results.',
+    '- The Qdrant runs use a benchmark copy of the collection with the same HNSW parameters and a low `indexing_threshold` and `full_scan_threshold`. The application collection holds only about 840 KB of vectors, which is below the default indexing threshold of Qdrant: it would answer from a plain scan, and `hnsw_ef` would have no effect. The index state above shows that the graph was built for the benchmark collection.',
+    '- The payload indexes of the benchmark collection were created before the vectors were uploaded, so the graph can use them for filtered searches. Qdrant does not report which search path a query used.',
     '- Recall is the share of the exact top-10 of the same store that the approximate search found.',
     '- Latency is measured in the Node.js process: it includes the network round trip and the parsing of the answer, not only the search.',
     '',

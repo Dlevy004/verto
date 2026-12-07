@@ -23,7 +23,11 @@ async function main(): Promise<void> {
     console.table(pg.rows.map((r) => ({ ...r, sim: r.sim.toFixed(4) })));
 
     const qd = await joinedPassagesQdrant(pool, qdrant, vector, projectId, 5);
-    console.log(`Qdrant: ${qd.statements} round trips (one vector search, one SQL statement)`);
+    console.log(
+      qd.statements === 2
+        ? 'Qdrant: 2 round trips (one vector search, one SQL statement)'
+        : 'Qdrant: 1 round trip (the vector search found no passage, so no SQL statement was needed)',
+    );
     console.table(qd.rows.map((r) => ({ ...r, sim: r.sim.toFixed(4) })));
 
     const sameOrder = pg.rows.map((r) => r.id).join() === qd.rows.map((r) => r.id).join();

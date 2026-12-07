@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { QdrantClient } from '@qdrant/js-client-rest';
 import { Pool } from 'pg';
 import { ANN_QUERIES_FILE, loadAnnQueries } from '../bench/ann-queries';
-import { TOP_K, describeQdrant, runVectorBenchmark } from '../bench/vector-bench';
+import { TOP_K, runVectorBenchmark } from '../bench/vector-bench';
 import { VectorBenchReport, renderVectorReport } from '../bench/vector-report';
 import { EMBEDDING_MODEL, embed } from '../embeddings/embedder';
 import { projectRef } from '../eval/fixture-refs';
@@ -53,7 +53,13 @@ async function main(): Promise<void> {
     }));
 
     console.log(`Running the benchmark (${repeats} timed rounds) ...`);
-    const result = await runVectorBenchmark({ pool, qdrant, queries: benchQueries, repeats });
+    const result = await runVectorBenchmark({
+        pool,
+        qdrant,
+        qdrantUrl,
+        queries: benchQueries,
+        repeats,
+    });
 
     const status = git(['status', '--porcelain']);
     const report: VectorBenchReport = {
@@ -65,16 +71,16 @@ async function main(): Promise<void> {
       repeats,
       topK: TOP_K,
       hnswPgvector: { m: HNSW.m, ef_construction: HNSW.ef_construction },
-      qdrant: await describeQdrant(qdrant, qdrantUrl),
       result,
     };
 
     // ---------------------------------------------------------------- console output
+    console.log(`\nCorpus: ${result.corpus.rows} rows; the filter keeps ${result.corpus.filteredRows.min}` +
+        ` to ${result.corpus.filteredRows.max} rows (${result.corpus.selectivityPercent.toFixed(1)}%)`);
     console.log(
-      `\nCorpus: ${result.corpus.rows} rows; the filter keeps ${result.corpus.filteredRows.min}` +
-        ` to ${result.corpus.filteredRows.max} rows (${result.corpus.selectivityPercent.toFixed(1)}%)`,
+      `pgvector ${result.pg.version}, Qdrant ${result.qdrant.version} ` +
+        `(${result.qdrant.indexedVectors} of ${result.qdrant.points} vectors indexed in the benchmark collection)`,
     );
-    console.log(`pgvector ${result.pg.version}, Qdrant ${report.qdrant.version}`);
     for (const filter of ['none', 'project'] as const) {
       console.log(`\nSearch ${filter === 'none' ? 'without a filter' : 'with the 5% filter'}:`);
       console.table(
