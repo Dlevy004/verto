@@ -1,5 +1,5 @@
 import { projectRef } from '../eval/fixture-refs';
-import { loadAnnQueries } from './ann-queries';
+import { loadAnnQueries, parseAnnQueries } from './ann-queries';
 
 describe('frozen ANN queries', () => {
   const { queries, sha256 } = loadAnnQueries();
