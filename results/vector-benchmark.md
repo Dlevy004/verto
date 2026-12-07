@@ -1,7 +1,7 @@
 # Vector benchmark: pgvector vs Qdrant
 
-- Generated: 2026-12-07T12:13:12.245Z
-- Git commit: 33a08745d2f9f2547483e067945353201550f7a0 (the working tree had uncommitted changes)
+- Generated: 2026-12-07T12:18:11.887Z
+- Git commit: 00796179875a36cd4df15002cc1dd6b4aba5aa38
 - Embedding model: Xenova/all-MiniLM-L6-v2 (normalized vectors, cosine distance)
 - Queries: ann-queries.jsonl, SHA-256 `dd7d75c37a62297bc429282af64790159d7d486e2950aac9869aa89cfff45b14`
 - Corpus: 560 vectors in pgvector and in Qdrant. Checked before the timing: same ids, same project of every id, same embeddings (largest difference of a vector value: 0.00e+0)
@@ -24,25 +24,25 @@
 
 | store | settings | results (mean / min) | ANN recall@10 (mean / min) | p50 ms | p95 ms |
 | --- | --- | --- | --- | --- | --- |
-| qdrant | hnsw_ef=10 | 10.00 / 10 | 0.985 / 0.900 | 55.35 | 60.57 |
-| qdrant | hnsw_ef=40 | 10.00 / 10 | 1.000 / 1.000 | 56.30 | 60.47 |
-| qdrant | hnsw_ef=100 | 10.00 / 10 | 1.000 / 1.000 | 55.78 | 61.81 |
-| pgvector | ef_search=10, iterative_scan=off | 10.00 / 10 | 0.995 / 0.900 | 1.72 | 3.74 |
-| pgvector | ef_search=40, iterative_scan=off | 10.00 / 10 | 1.000 / 1.000 | 2.01 | 3.82 |
-| pgvector | ef_search=100, iterative_scan=off | 10.00 / 10 | 1.000 / 1.000 | 1.81 | 3.52 |
+| qdrant | hnsw_ef=10 | 10.00 / 10 | 0.995 / 0.900 | 54.54 | 60.64 |
+| qdrant | hnsw_ef=40 | 10.00 / 10 | 1.000 / 1.000 | 55.92 | 58.54 |
+| qdrant | hnsw_ef=100 | 10.00 / 10 | 1.000 / 1.000 | 54.20 | 57.51 |
+| pgvector | ef_search=10, iterative_scan=off | 10.00 / 10 | 0.990 / 0.900 | 2.39 | 3.77 |
+| pgvector | ef_search=40, iterative_scan=off | 10.00 / 10 | 1.000 / 1.000 | 2.52 | 3.90 |
+| pgvector | ef_search=100, iterative_scan=off | 10.00 / 10 | 1.000 / 1.000 | 1.83 | 3.57 |
 
 ## Search with a filter that keeps about 5% of the rows
 
 | store | settings | results (mean / min) | ANN recall@10 (mean / min) | p50 ms | p95 ms |
 | --- | --- | --- | --- | --- | --- |
-| qdrant | hnsw_ef=10 | 10.00 / 10 | 0.995 / 0.900 | 52.30 | 60.65 |
-| qdrant | hnsw_ef=40 | 10.00 / 10 | 1.000 / 1.000 | 55.22 | 60.58 |
-| qdrant | hnsw_ef=100 | 10.00 / 10 | 1.000 / 1.000 | 52.60 | 57.89 |
-| pgvector | ef_search=10, iterative_scan=off | 1.95 / 0 | 0.195 / 0.000 | 2.24 | 4.20 |
-| pgvector | ef_search=40, iterative_scan=off | 5.20 / 1 | 0.520 / 0.100 | 1.85 | 3.44 |
-| pgvector | ef_search=100, iterative_scan=off | 8.30 / 3 | 0.830 / 0.300 | 3.07 | 5.07 |
-| pgvector | ef_search=40, iterative_scan=relaxed_order | 10.00 / 10 | 1.000 / 1.000 | 2.14 | 4.37 |
-| pgvector | ef_search=40, iterative_scan=strict_order | 10.00 / 10 | 1.000 / 1.000 | 2.00 | 3.83 |
+| qdrant | hnsw_ef=10 | 10.00 / 10 | 0.990 / 0.800 | 56.04 | 59.45 |
+| qdrant | hnsw_ef=40 | 10.00 / 10 | 1.000 / 1.000 | 53.10 | 59.83 |
+| qdrant | hnsw_ef=100 | 10.00 / 10 | 1.000 / 1.000 | 55.40 | 58.52 |
+| pgvector | ef_search=10, iterative_scan=off | 1.95 / 0 | 0.195 / 0.000 | 1.32 | 2.85 |
+| pgvector | ef_search=40, iterative_scan=off | 5.20 / 1 | 0.520 / 0.100 | 1.38 | 2.97 |
+| pgvector | ef_search=100, iterative_scan=off | 8.30 / 3 | 0.830 / 0.300 | 1.64 | 3.49 |
+| pgvector | ef_search=40, iterative_scan=relaxed_order | 10.00 / 10 | 1.000 / 1.000 | 3.27 | 4.98 |
+| pgvector | ef_search=40, iterative_scan=strict_order | 10.00 / 10 | 1.000 / 1.000 | 3.33 | 4.88 |
 
 ## Shared ids in the top-10 lists of the two stores
 
@@ -57,7 +57,7 @@ Approximate search (pgvector setting against Qdrant with the same ef):
 
 | filter | ef | pgvector iterative scan | shared ids (mean / min) |
 | --- | --- | --- | --- |
-| none | 10 | off | 9.90 / 9 |
+| none | 10 | off | 9.85 / 9 |
 | none | 40 | off | 10.00 / 10 |
 | none | 100 | off | 10.00 / 10 |
 | project | 10 | off | 1.95 / 0 |
