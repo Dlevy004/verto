@@ -1,0 +1,20 @@
+{"id":"aq-01","project":"Acme","text":"Let customers pay with Apple Pay and Google Pay on the checkout page"}
+{"id":"aq-02","project":"FitLife","text":"Add an endpoint that returns weekly workout totals for a user"}
+{"id":"aq-03","project":"Global","text":"Show a comparison between two date ranges on the dashboard"}
+{"id":"aq-04","project":"Northwind","text":"Providers want to block several days off in one step"}
+{"id":"aq-05","project":"Bluebird","text":"Filter the product catalog by size and color"}
+{"id":"aq-06","project":"Helios","text":"Send a push notification when a payment fails"}
+{"id":"aq-07","project":"Pinecone","text":"Export any report as a CSV file"}
+{"id":"aq-08","project":"Orbit","text":"Customers need to cancel or move their booking to another day"}
+{"id":"aq-09","project":"Maple","text":"Show prices in a second currency at checkout"}
+{"id":"aq-10","project":"Redwood","text":"Users should sign in with their Google or Apple account"}
+{"id":"aq-11","project":"Summit","text":"Invite team members and give them view-only access"}
+{"id":"aq-12","project":"Lumen","text":"Send an SMS reminder before every appointment"}
+{"id":"aq-13","project":"Quartz","text":"Add a wishlist to the customer account page"}
+{"id":"aq-14","project":"Tidewater","text":"Document every endpoint on the public API site"}
+{"id":"aq-15","project":"Ironclad","text":"Predict next quarter revenue with a machine learning model"}
+{"id":"aq-16","project":"Sunrise","text":"Sync provider bookings with Google Calendar"}
+{"id":"aq-17","project":"Cobalt","text":"Speed up the product search suggestions"}
+{"id":"aq-18","project":"Evergreen","text":"Limit how many requests a client can send per minute"}
+{"id":"aq-19","project":"Vantage","text":"Let users switch the subscription plan and see the invoices"}
+{"id":"aq-20","project":"Zenith","text":"Offer a discount code when booking for the first time"}
