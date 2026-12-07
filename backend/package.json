@@ -30,7 +30,9 @@
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json",
     "evaluate": "tsx --env-file=../.env src/scripts/evaluate.ts",
     "tune": "tsx --env-file=../.env src/scripts/tune.ts",
-    "compare": "tsx src/scripts/compare.ts"
+    "compare": "tsx src/scripts/compare.ts",
+    "bench:vector": "tsx --env-file=../.env src/scripts/bench-vector.ts",
+    "demo:vector-join": "tsx --env-file=../.env src/scripts/demo-vector-join.ts"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
