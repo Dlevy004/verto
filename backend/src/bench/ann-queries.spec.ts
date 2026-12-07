@@ -25,3 +25,28 @@ describe('frozen ANN queries', () => {
     expect(sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 });
+
+describe('parseAnnQueries', () => {
+  const line = (id: string) => JSON.stringify({ id, project: 'Acme', text: `text ${id}` });
+
+  it('rejects a repeated query id and names both lines', () => {
+    const text = [line('aq-01'), line('aq-02'), line('aq-01')].join('\n');
+    expect(() => parseAnnQueries(text)).toThrow(/line 3: duplicate query id "aq-01" \(first used on line 1\)/);
+  });
+
+  it('counts the line number correctly around empty lines', () => {
+    const text = [line('aq-01'), '', line('aq-01')].join('\n');
+    expect(() => parseAnnQueries(text)).toThrow(/line 3/);
+  });
+
+  it('reports the line of invalid JSON', () => {
+    expect(() => parseAnnQueries(`${line('aq-01')}\n{oops`)).toThrow(/line 2: invalid JSON/);
+  });
+
+  it('keeps unique queries as they are', () => {
+    expect(parseAnnQueries([line('aq-01'), line('aq-02')].join('\n')).map((q) => q.id)).toEqual([
+      'aq-01',
+      'aq-02',
+    ]);
+  });
+});
