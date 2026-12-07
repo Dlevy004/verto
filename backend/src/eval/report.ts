@@ -18,7 +18,7 @@ export interface EvalReport {
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 const num = (n: number | null) => (n === null ? '-' : n.toFixed(2));
 
-const mdTable = (head: string[], rows: (string | number)[][]) =>
+export const mdTable = (head: string[], rows: (string | number)[][]) =>
   [
     `| ${head.join(' | ')} |`,
     `| ${head.map(() => '---').join(' | ')} |`,
