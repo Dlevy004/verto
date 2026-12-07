@@ -19,21 +19,43 @@ export interface LoadedAnnQueries {
 }
 
 /**
+ * Parses the text of the query file: one JSON object per non-empty line.
+ * A bad line or a repeated id stops the loading with the line number in the message, because
+ * the benchmark keeps its result lists per query id (a repeated id would hide a query).
+ */
+export function parseAnnQueries(text: string): AnnQuery[] {
+  const queries: AnnQuery[] = [];
+  const firstLineOfId = new Map<string, number>();
+
+  text.split('\n').forEach((line, index) => {
+    if (line.trim() === '') return;
+    const lineNumber = index + 1;
+
+    let query: AnnQuery;
+    try {
+      query = JSON.parse(line) as AnnQuery;
+    } catch {
+      throw new Error(`${ANN_QUERIES_FILE}, line ${lineNumber}: invalid JSON`);
+    }
+
+    const firstLine = firstLineOfId.get(query.id);
+    if (firstLine !== undefined) {
+      throw new Error(
+        `${ANN_QUERIES_FILE}, line ${lineNumber}: duplicate query id "${query.id}" (first used on line ${firstLine})`,
+      );
+    }
+    firstLineOfId.set(query.id, lineNumber);
+    queries.push(query);
+  });
+
+  return queries;
+}
+
+/**
  * Reads the frozen benchmark queries once. The hash comes from the same text that was parsed,
  * and it does not depend on the line endings of the operating system.
  */
 export function loadAnnQueries(): LoadedAnnQueries {
   const text = normalizeLineEndings(readFileSync(resolve(TESTS_DIR, ANN_QUERIES_FILE), 'utf8'));
-  const queries: AnnQuery[] = [];
-
-  text.split('\n').forEach((line, index) => {
-    if (line.trim() === '') return;
-    try {
-      queries.push(JSON.parse(line) as AnnQuery);
-    } catch {
-      throw new Error(`${ANN_QUERIES_FILE}, line ${index + 1}: invalid JSON`);
-    }
-  });
-
-  return { queries, sha256: hashFixtureText(text) };
+  return { queries: parseAnnQueries(text), sha256: hashFixtureText(text) };
 }
