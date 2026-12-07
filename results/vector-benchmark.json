@@ -1,0 +1,443 @@
+{
+  "generatedAt": "2026-12-07T11:21:06.936Z",
+  "git": {
+    "commit": "2ab5140112db07cc07caf4e9f92a3cd3fd06fe1d",
+    "dirty": true
+  },
+  "embeddingModel": "Xenova/all-MiniLM-L6-v2",
+  "queriesFile": "ann-queries.jsonl",
+  "queriesSha256": "dd7d75c37a62297bc429282af64790159d7d486e2950aac9869aa89cfff45b14",
+  "repeats": 5,
+  "topK": 10,
+  "hnswPgvector": {
+    "m": 16,
+    "ef_construction": 64
+  },
+  "qdrant": {
+    "version": "1.12.1",
+    "hnsw": {
+      "m": 16,
+      "ef_construct": 64
+    },
+    "payloadIndexes": [
+      "category",
+      "doc_type",
+      "is_demo",
+      "project_id"
+    ]
+  },
+  "result": {
+    "corpus": {
+      "rows": 560,
+      "qdrantPoints": 560,
+      "filteredRows": {
+        "min": 28,
+        "max": 28
+      },
+      "selectivityPercent": 5
+    },
+    "pg": {
+      "version": "0.8.0",
+      "defaults": {
+        "efSearch": "40",
+        "iterativeScan": "off",
+        "maxScanTuples": "20000"
+      }
+    },
+    "plan": "Limit\n  ->  Index Scan using bench_embedding_hnsw on bench_embedding\n        Order By: (embedding <=> '[...]'::vector)\n        Filter: (project_id = '72f3e5e0-0919-5506-b85d-0768c3524c91'::uuid)",
+    "exactOverlap": [
+      {
+        "filter": "none",
+        "shared": {
+          "mean": 10,
+          "min": 10
+        }
+      },
+      {
+        "filter": "project",
+        "shared": {
+          "mean": 10,
+          "min": 10
+        }
+      }
+    ],
+    "overlaps": [
+      {
+        "filter": "none",
+        "ef": 10,
+        "iterative": "off",
+        "shared": {
+          "mean": 9.95,
+          "min": 9
+        }
+      },
+      {
+        "filter": "none",
+        "ef": 40,
+        "iterative": "off",
+        "shared": {
+          "mean": 10,
+          "min": 10
+        }
+      },
+      {
+        "filter": "none",
+        "ef": 100,
+        "iterative": "off",
+        "shared": {
+          "mean": 10,
+          "min": 10
+        }
+      },
+      {
+        "filter": "project",
+        "ef": 10,
+        "iterative": "off",
+        "shared": {
+          "mean": 1.95,
+          "min": 0
+        }
+      },
+      {
+        "filter": "project",
+        "ef": 40,
+        "iterative": "off",
+        "shared": {
+          "mean": 5.2,
+          "min": 1
+        }
+      },
+      {
+        "filter": "project",
+        "ef": 100,
+        "iterative": "off",
+        "shared": {
+          "mean": 8.3,
+          "min": 3
+        }
+      },
+      {
+        "filter": "project",
+        "ef": 40,
+        "iterative": "relaxed_order",
+        "shared": {
+          "mean": 10,
+          "min": 10
+        }
+      },
+      {
+        "filter": "project",
+        "ef": 40,
+        "iterative": "strict_order",
+        "shared": {
+          "mean": 10,
+          "min": 10
+        }
+      }
+    ],
+    "configs": [
+      {
+        "system": "qdrant",
+        "filter": "none",
+        "settings": {
+          "hnsw_ef": 10
+        },
+        "returned": {
+          "mean": 10,
+          "min": 10
+        },
+        "annRecallAt10": {
+          "mean": 1,
+          "min": 1
+        },
+        "latencyMs": {
+          "p50": 53.67310000000043,
+          "p95": 61.25970500000058,
+          "mean": 54.213655000000024,
+          "samples": 100
+        }
+      },
+      {
+        "system": "qdrant",
+        "filter": "none",
+        "settings": {
+          "hnsw_ef": 40
+        },
+        "returned": {
+          "mean": 10,
+          "min": 10
+        },
+        "annRecallAt10": {
+          "mean": 1,
+          "min": 1
+        },
+        "latencyMs": {
+          "p50": 56.8441499999999,
+          "p95": 60.67951000000039,
+          "mean": 56.08854800000017,
+          "samples": 100
+        }
+      },
+      {
+        "system": "qdrant",
+        "filter": "none",
+        "settings": {
+          "hnsw_ef": 100
+        },
+        "returned": {
+          "mean": 10,
+          "min": 10
+        },
+        "annRecallAt10": {
+          "mean": 1,
+          "min": 1
+        },
+        "latencyMs": {
+          "p50": 53.28639999999905,
+          "p95": 59.897019999999245,
+          "mean": 53.203138000000074,
+          "samples": 100
+        }
+      },
+      {
+        "system": "pgvector",
+        "filter": "none",
+        "settings": {
+          "ef_search": 10,
+          "iterative_scan": "off"
+        },
+        "returned": {
+          "mean": 10,
+          "min": 10
+        },
+        "annRecallAt10": {
+          "mean": 0.9949999999999999,
+          "min": 0.9
+        },
+        "latencyMs": {
+          "p50": 2.5486499999988155,
+          "p95": 5.487224999997488,
+          "mean": 2.8896450000002005,
+          "samples": 100
+        }
+      },
+      {
+        "system": "pgvector",
+        "filter": "none",
+        "settings": {
+          "ef_search": 40,
+          "iterative_scan": "off"
+        },
+        "returned": {
+          "mean": 10,
+          "min": 10
+        },
+        "annRecallAt10": {
+          "mean": 1,
+          "min": 1
+        },
+        "latencyMs": {
+          "p50": 2.393550000000687,
+          "p95": 5.5274850000007065,
+          "mean": 2.9713170000002354,
+          "samples": 100
+        }
+      },
+      {
+        "system": "pgvector",
+        "filter": "none",
+        "settings": {
+          "ef_search": 100,
+          "iterative_scan": "off"
+        },
+        "returned": {
+          "mean": 10,
+          "min": 10
+        },
+        "annRecallAt10": {
+          "mean": 1,
+          "min": 1
+        },
+        "latencyMs": {
+          "p50": 3.8082500000000437,
+          "p95": 7.677445000001899,
+          "mean": 4.095384000000085,
+          "samples": 100
+        }
+      },
+      {
+        "system": "qdrant",
+        "filter": "project",
+        "settings": {
+          "hnsw_ef": 10
+        },
+        "returned": {
+          "mean": 10,
+          "min": 10
+        },
+        "annRecallAt10": {
+          "mean": 1,
+          "min": 1
+        },
+        "latencyMs": {
+          "p50": 53.591050000000905,
+          "p95": 59.13262000000195,
+          "mean": 53.83907499999997,
+          "samples": 100
+        }
+      },
+      {
+        "system": "qdrant",
+        "filter": "project",
+        "settings": {
+          "hnsw_ef": 40
+        },
+        "returned": {
+          "mean": 10,
+          "min": 10
+        },
+        "annRecallAt10": {
+          "mean": 1,
+          "min": 1
+        },
+        "latencyMs": {
+          "p50": 56.96930000000066,
+          "p95": 63.583554999997794,
+          "mean": 56.77643399999979,
+          "samples": 100
+        }
+      },
+      {
+        "system": "qdrant",
+        "filter": "project",
+        "settings": {
+          "hnsw_ef": 100
+        },
+        "returned": {
+          "mean": 10,
+          "min": 10
+        },
+        "annRecallAt10": {
+          "mean": 1,
+          "min": 1
+        },
+        "latencyMs": {
+          "p50": 53.188350000000355,
+          "p95": 60.303080000004044,
+          "mean": 54.04160600000017,
+          "samples": 100
+        }
+      },
+      {
+        "system": "pgvector",
+        "filter": "project",
+        "settings": {
+          "ef_search": 10,
+          "iterative_scan": "off"
+        },
+        "returned": {
+          "mean": 1.95,
+          "min": 0
+        },
+        "annRecallAt10": {
+          "mean": 0.19500000000000006,
+          "min": 0
+        },
+        "latencyMs": {
+          "p50": 3.0905500000008033,
+          "p95": 6.0967150000004,
+          "mean": 3.525633000000089,
+          "samples": 100
+        }
+      },
+      {
+        "system": "pgvector",
+        "filter": "project",
+        "settings": {
+          "ef_search": 40,
+          "iterative_scan": "off"
+        },
+        "returned": {
+          "mean": 5.2,
+          "min": 1
+        },
+        "annRecallAt10": {
+          "mean": 0.52,
+          "min": 0.1
+        },
+        "latencyMs": {
+          "p50": 1.9919000000008964,
+          "p95": 5.9536150000039925,
+          "mean": 2.621583000000319,
+          "samples": 100
+        }
+      },
+      {
+        "system": "pgvector",
+        "filter": "project",
+        "settings": {
+          "ef_search": 100,
+          "iterative_scan": "off"
+        },
+        "returned": {
+          "mean": 8.3,
+          "min": 3
+        },
+        "annRecallAt10": {
+          "mean": 0.8300000000000001,
+          "min": 0.3
+        },
+        "latencyMs": {
+          "p50": 1.3997499999968568,
+          "p95": 3.3342049999995638,
+          "mean": 1.9505360000003567,
+          "samples": 100
+        }
+      },
+      {
+        "system": "pgvector",
+        "filter": "project",
+        "settings": {
+          "ef_search": 40,
+          "iterative_scan": "relaxed_order"
+        },
+        "returned": {
+          "mean": 10,
+          "min": 10
+        },
+        "annRecallAt10": {
+          "mean": 1,
+          "min": 1
+        },
+        "latencyMs": {
+          "p50": 2.1978500000004715,
+          "p95": 5.389939999999478,
+          "mean": 2.6749290000004837,
+          "samples": 100
+        }
+      },
+      {
+        "system": "pgvector",
+        "filter": "project",
+        "settings": {
+          "ef_search": 40,
+          "iterative_scan": "strict_order"
+        },
+        "returned": {
+          "mean": 10,
+          "min": 10
+        },
+        "annRecallAt10": {
+          "mean": 1,
+          "min": 1
+        },
+        "latencyMs": {
+          "p50": 3.34454999999798,
+          "p95": 5.4723450000026785,
+          "mean": 3.521809999999823,
+          "samples": 100
+        }
+      }
+    ]
+  }
+}
