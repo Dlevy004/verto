@@ -2,6 +2,12 @@ import { QdrantClient } from '@qdrant/js-client-rest';
 import { Pool, PoolClient } from 'pg';
 import { mean, recallAtK } from '../eval/metrics';
 import { HNSW, QDRANT_COLLECTION } from '../vectors/vector-sync';
+import { CorpusComparison, assertExactCandidates, verifyCorpus } from './corpus-check';
+import {
+  BENCH_COLLECTION,
+  createQdrantBenchCollection,
+  dropQdrantBenchCollection,
+} from './qdrant-bench-collection';
 import { LatencySummary, sharedIds, summarizeLatency } from './stats';
 
 /** How many results every search asks for. */
@@ -72,12 +78,13 @@ export interface Overlap {
   shared: MeanMin;
 }
 
-/** The size of the corpus and of the filtered part of it. */
+/** The size of the corpus, the filtered part of it and the proof that both stores match. */
 export interface CorpusInfo {
   rows: number;
-  qdrantPoints: number;
   filteredRows: { min: number; max: number };
   selectivityPercent: number;
+  digest: string; // fingerprint of ids, projects and embeddings
+  maxVectorDifference: number; // largest difference of a vector value between the stores
 }
 
 /** What is known about the pgvector installation. */
@@ -86,10 +93,14 @@ export interface PgInfo {
   defaults: { efSearch: string; iterativeScan: string; maxScanTuples: string };
 }
 
-/** What is known about the Qdrant installation and collection. */
+/** What is known about the Qdrant installation and the benchmark collection. */
 export interface QdrantInfo {
   version: string;
-  hnsw: { m: number; ef_construct: number };
+  collection: string;
+  hnsw: { m: number; ef_construct: number; full_scan_threshold: number };
+  optimizer: { indexingThreshold: number; defaultSegmentNumber: number };
+  points: number;
+  indexedVectors: number;
   payloadIndexes: string[];
 }
 
@@ -97,6 +108,7 @@ export interface QdrantInfo {
 export interface BenchmarkResult {
   corpus: CorpusInfo;
   pg: PgInfo;
+  qdrant: QdrantInfo;
   plan: string;
   exactOverlap: { filter: FilterMode; shared: MeanMin }[];
   overlaps: Overlap[];
@@ -107,6 +119,7 @@ export interface BenchmarkResult {
 export interface BenchmarkInput {
   pool: Pool;
   qdrant: QdrantClient;
+  qdrantUrl: string;
   queries: BenchQuery[];
   repeats: number;
 }
@@ -125,10 +138,11 @@ function meanMin(values: number[]): MeanMin {
  * Creates a temporary copy of the vectors that has only the HNSW index (same parameters as
  * doc_embedding). The production table also has a B-tree index on project_id, which the
  * planner would use for filtered searches: the results would be exact and the benchmark
- * would not measure the HNSW index.
+ * would not measure the HNSW index. The drop is limited to the temporary schema, so it can
+ * never remove a persistent table with the same name.
  */
 async function createPgBenchTable(client: PoolClient): Promise<void> {
-  await client.query('DROP TABLE IF EXISTS bench_embedding');
+  await client.query('DROP TABLE IF EXISTS pg_temp.bench_embedding');
   await client.query(
     'CREATE TEMP TABLE bench_embedding AS SELECT id, project_id, embedding FROM doc_embedding',
   );
@@ -183,14 +197,33 @@ async function describePg(client: PoolClient): Promise<PgInfo> {
   };
 }
 
-/** Reads the version, the HNSW parameters and the payload indexes of the Qdrant collection. */
-export async function describeQdrant(qdrant: QdrantClient, url: string): Promise<QdrantInfo> {
+/**
+ * Reads the version, the index parameters and the index state of a Qdrant collection.
+ * The index state shows whether Qdrant really built the HNSW graph.
+ */
+export async function describeQdrant(
+  qdrant: QdrantClient,
+  url: string,
+  collection: string,
+): Promise<QdrantInfo> {
   const root = (await (await fetch(`${url}/`)).json()) as { version: string };
-  const info = await qdrant.getCollection(QDRANT_COLLECTION);
+  const info = await qdrant.getCollection(collection);
   const hnsw = info.config.hnsw_config;
+  const optimizer = info.config.optimizer_config;
   return {
     version: root.version,
-    hnsw: { m: Number(hnsw.m), ef_construct: Number(hnsw.ef_construct) },
+    collection,
+    hnsw: {
+      m: Number(hnsw.m),
+      ef_construct: Number(hnsw.ef_construct),
+      full_scan_threshold: Number(hnsw.full_scan_threshold),
+    },
+    optimizer: {
+      indexingThreshold: Number(optimizer.indexing_threshold ?? 0),
+      defaultSegmentNumber: Number(optimizer.default_segment_number ?? 0),
+    },
+    points: info.points_count ?? 0,
+    indexedVectors: info.indexed_vectors_count ?? 0,
     payloadIndexes: Object.keys(info.payload_schema ?? {}).sort(),
   };
 }
@@ -215,14 +248,14 @@ async function pgSearch(
   return result.rows.map((row) => row.id);
 }
 
-/** Searches the nearest vectors in Qdrant: approximate (with hnsw_ef) or exact. */
+/** Searches the nearest vectors in the Qdrant benchmark collection: approximate or exact. */
 async function qdrantSearch(
   qdrant: QdrantClient,
   vector: number[],
   projectId: string | null,
   search: { exact: true } | { exact: false; ef: number },
 ): Promise<string[]> {
-  const result = await qdrant.query(QDRANT_COLLECTION, {
+  const result = await qdrant.query(BENCH_COLLECTION, {
     query: vector,
     limit: TOP_K,
     with_payload: true,
@@ -294,28 +327,24 @@ function overlapOf(queries: BenchQuery[], a: IdLists, b: IdLists): MeanMin {
   return meanMin(queries.map((q) => sharedIds(a.get(q.id) ?? [], b.get(q.id) ?? [])));
 }
 
-/** Counts the rows of the corpus and of the projects that the filtered runs use. */
+/** Counts the rows of the projects that the filtered runs use, and adds the corpus proof. */
 async function describeCorpus(
   client: PoolClient,
-  qdrant: QdrantClient,
   queries: BenchQuery[],
+  verified: CorpusComparison,
 ): Promise<CorpusInfo> {
-  const total = await client.query<{ n: number }>(
-    'SELECT count(*)::int AS n FROM bench_embedding',
-  );
   const perProject = await client.query<{ project_id: string; n: number }>(
     'SELECT project_id, count(*)::int AS n FROM bench_embedding GROUP BY project_id',
   );
   const counts = new Map(perProject.rows.map((row) => [row.project_id, row.n]));
   const filtered = queries.map((q) => counts.get(q.projectId) ?? 0);
-  const rows = total.rows[0].n;
-  const qdrantPoints = (await qdrant.count(QDRANT_COLLECTION, { exact: true })).count;
 
   return {
-    rows,
-    qdrantPoints,
+    rows: verified.rows,
     filteredRows: { min: Math.min(...filtered), max: Math.max(...filtered) },
-    selectivityPercent: (mean(filtered) / rows) * 100,
+    selectivityPercent: (mean(filtered) / verified.rows) * 100,
+    digest: verified.digest,
+    maxVectorDifference: verified.maxDifference,
   };
 }
 
@@ -344,19 +373,29 @@ async function explainFilteredSearch(client: PoolClient, query: BenchQuery): Pro
  * each compared with the exact result of the same store.
  */
 export async function runVectorBenchmark(input: BenchmarkInput): Promise<BenchmarkResult> {
-  const { pool, qdrant, queries, repeats } = input;
+  const { pool, qdrant, qdrantUrl, queries, repeats } = input;
   const client = await pool.connect();
+  let benchCollectionStarted = false;
 
   try {
     await createPgBenchTable(client);
     const pg = await describePg(client);
-    const corpus = await describeCorpus(client, qdrant, queries);
-    if (corpus.rows !== corpus.qdrantPoints) {
-      throw new Error(
-        `The stores hold different data: pgvector has ${corpus.rows} rows, Qdrant has ${corpus.qdrantPoints} points. Run \`pnpm embed\`.`,
-      );
+
+    // 1) The application stores must hold the same corpus: ids, projects and embeddings.
+    const verified = await verifyCorpus(client, qdrant, QDRANT_COLLECTION);
+
+    // 2) Qdrant answers from a benchmark copy with a built HNSW graph (see qdrant-bench-collection.ts).
+    benchCollectionStarted = true;
+    await createQdrantBenchCollection(qdrant);
+    await verifyCorpus(client, qdrant, BENCH_COLLECTION); // the copy must match as well
+    const qdrantInfo = await describeQdrant(qdrant, qdrantUrl, BENCH_COLLECTION);
+    if (qdrantInfo.indexedVectors === 0) {
+      throw new Error('Qdrant has not indexed any vector: the "ANN" rows would be plain scans');
     }
+
+    const corpus = await describeCorpus(client, queries, verified);
     const plan = await explainFilteredSearch(client, queries[0]);
+    const queryIds = queries.map((q) => q.id);
 
     const configs: ConfigSummary[] = [];
     const overlaps: Overlap[] = [];
@@ -371,6 +410,9 @@ export async function runVectorBenchmark(input: BenchmarkInput): Promise<Benchma
       const qdrantExact = await collect(queries, (q) =>
         qdrantSearch(qdrant, q.vector, projectOf(q), { exact: true }),
       );
+      // A missing exact baseline would look like a poor recall: stop before any ANN row.
+      assertExactCandidates('pgvector', queryIds, pgExact, TOP_K);
+      assertExactCandidates('Qdrant', queryIds, qdrantExact, TOP_K);
       exactOverlap.push({ filter, shared: overlapOf(queries, pgExact, qdrantExact) });
 
       // Qdrant: approximate search for every hnsw_ef value
@@ -413,9 +455,10 @@ export async function runVectorBenchmark(input: BenchmarkInput): Promise<Benchma
       }
     }
 
-    return { corpus, pg, plan, exactOverlap, overlaps, configs };
+    return { corpus, pg, qdrant: qdrantInfo, plan, exactOverlap, overlaps, configs };
   } finally {
-    await client.query('DROP TABLE IF EXISTS bench_embedding').catch(() => undefined);
+    await client.query('DROP TABLE IF EXISTS pg_temp.bench_embedding').catch(() => undefined);
+    if (benchCollectionStarted) await dropQdrantBenchCollection(qdrant);
     client.release();
   }
 }
