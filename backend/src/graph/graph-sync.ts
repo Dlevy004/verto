@@ -100,6 +100,9 @@ export async function syncGraph(
 ): Promise<GraphSyncResult> {
   const snap = await readSnapshot(pool, projectIds);
 
+  // The refresh time comes from this process, like the refresh time of the vector copies.
+  const refreshedAt = new Date().toISOString();
+
   await runTx(async (run) => {
     // 1) Delete existing Module and Request nodes (and their edges) for the given projects, or all Module/Request nodes if no projectIds
     if (projectIds !== undefined) {
@@ -115,16 +118,16 @@ export async function syncGraph(
       `UNWIND $rows AS row
        MERGE (m:Module {id: row.id})
        SET m.project_id = row.project_id, m.name = row.name, m.kind = row.kind,
-           m.frozen = row.frozen, m.is_demo = row.is_demo, m.refreshed_at = datetime()`,
-      { rows: snap.modules },
+           m.frozen = row.frozen, m.is_demo = row.is_demo, m.refreshed_at = datetime($refreshedAt)`,
+      { rows: snap.modules, refreshedAt },
     );
     // 2b) create request nodes
     await run(
       `UNWIND $rows AS row
        MERGE (r:Request {id: row.id})
        SET r.seq = row.seq, r.project_id = row.project_id, r.status = row.status,
-           r.is_demo = row.is_demo, r.refreshed_at = datetime()`,
-      { rows: snap.requests.map((r) => ({ ...r, seq: neo4j.int(r.seq) })) },
+           r.is_demo = row.is_demo, r.refreshed_at = datetime($refreshedAt)`,
+      { rows: snap.requests.map((r) => ({ ...r, seq: neo4j.int(r.seq) })), refreshedAt },
     );
 
     // 3a) create module edges

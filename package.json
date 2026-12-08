@@ -23,7 +23,10 @@
     "tune": "pnpm --filter backend tune",
     "compare": "pnpm --filter backend compare",
     "bench:vector": "pnpm --filter backend bench:vector",
-    "demo:vector-join": "pnpm --filter backend demo:vector-join"
+    "demo:vector-join": "pnpm --filter backend demo:vector-join",
+    "demo:mongo-validation": "pnpm --filter backend demo:mongo-validation",
+    "demo:graph": "pnpm --filter backend demo:graph",
+    "demo:cross-store-update": "pnpm --filter backend demo:cross-store-update"
   },
   "keywords": [],
   "author": "",

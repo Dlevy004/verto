@@ -8,6 +8,10 @@ export const QDRANT_COLLECTION = 'doc_embedding';
 // ugyanezek a paraméterek a pgvector indexben (db/postgres/init.sql)
 export const HNSW = { m: 16, ef_construction: 64 } as const;
 
+/** The text id of the vector of a change request: demo requests use the prefix "drq", real ones "rq". */
+export const requestVectorId = (isDemo: boolean, seq: number): string =>
+  `${isDemo ? 'drq' : 'rq'}-${String(seq).padStart(4, '0')}`;
+
 interface VectorDoc {
   id: string; // text id: dcp-0001 | drq-0001
   docType: 'contract_passage' | 'past_request';
@@ -120,7 +124,7 @@ async function loadDocs(
     const body = bodyByRequest.get(r.id);
     if (!body) throw new Error(`Hiányzó Mongo-payload a kéréshez: ${r.id}`);
     docs.push({
-      id: `${r.is_demo ? 'drq' : 'rq'}-${String(r.seq).padStart(4, '0')}`,
+      id: requestVectorId(r.is_demo, r.seq),
       docType: 'past_request',
       projectId: r.project_id,
       category: r.category,

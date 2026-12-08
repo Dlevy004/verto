@@ -32,7 +32,10 @@
     "tune": "tsx --env-file=../.env src/scripts/tune.ts",
     "compare": "tsx src/scripts/compare.ts",
     "bench:vector": "tsx --env-file=../.env src/scripts/bench-vector.ts",
-    "demo:vector-join": "tsx --env-file=../.env src/scripts/demo-vector-join.ts"
+    "demo:vector-join": "tsx --env-file=../.env src/scripts/demo-vector-join.ts",
+    "demo:mongo-validation": "tsx --env-file=../.env src/scripts/demo-mongo-validation.ts",
+    "demo:graph": "tsx --env-file=../.env src/scripts/demo-graph.ts",
+    "demo:cross-store-update": "tsx --env-file=../.env src/scripts/demo-cross-store-update.ts"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
