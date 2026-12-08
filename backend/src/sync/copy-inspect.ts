@@ -11,6 +11,7 @@ import {
   UP_TO_DATE_SIMILARITY,
   changedAfterRefresh,
   cosineSimilarity,
+  decisionPredatesSource,
   sameNames,
 } from './copy-status';
 
@@ -103,14 +104,20 @@ export async function inspectCopies(deps: InspectDeps, requestId: string): Promi
   const raw = await redis.get(decisionKey(requestId));
   if (raw) {
     const cached = JSON.parse(raw) as CachedDecision;
+    // refreshed_at is the time the entry was written to the cache. It is shown, but it is not
+    // evidence: after an expiry the cache can load an OLD decision and stamp it with a new time.
     const refreshedAt = new Date(cached.refreshed_at);
     const stale = changedAfterRefresh(source.updated_at, refreshedAt);
+    const decidedAt = new Date(cached.decided_at);
+    const decisionOutdated = decisionPredatesSource(decidedAt, source.updated_at);
     rows.push({
       copy: 'Redis decision cache',
       refreshedAt,
       sourceChangedAfter: stale,
-      inSync: !stale,
-      detail: `cached verdict ${cached.verdict} (revision ${cached.revision})`,
+      inSync: !stale && !decisionOutdated,
+      detail:
+        `cached verdict ${cached.verdict} (revision ${cached.revision}, decided ${decidedAt.toISOString()}` +
+        `${decisionOutdated ? ', BEFORE the source change' : ''})`,
     });
   } else {
     rows.push({
