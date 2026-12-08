@@ -54,9 +54,29 @@ const CASES: ValidationCase[] = [
   },
   { name: 'UI_UX without screens', shouldPass: false, doc: payload('UI_UX', {}) },
   {
+    name: 'CONTENT without pages',
+    shouldPass: false,
+    doc: payload('CONTENT', { word_count: 300 }),
+  },
+  {
+    name: 'CONTENT with pages',
+    shouldPass: true,
+    doc: payload('CONTENT', { pages: ['Home'], word_count: 300 }),
+  },
+  {
+    name: 'TECHNICAL without the change kind',
+    shouldPass: false,
+    doc: payload('TECHNICAL', { component: 'AuthService' }),
+  },
+  {
     name: 'TECHNICAL with an unknown change kind',
     shouldPass: false,
     doc: payload('TECHNICAL', { component: 'AuthService', change_kind: 'MAGIC' }),
+  },
+  {
+    name: 'TECHNICAL with all required fields',
+    shouldPass: true,
+    doc: payload('TECHNICAL', { component: 'AuthService', change_kind: 'UPGRADE' }),
   },
   { name: 'An unknown request type', shouldPass: false, doc: payload('PURCHASE', {}) },
 ];
@@ -114,7 +134,7 @@ async function main(): Promise<void> {
       type: 'FEATURE',
       $expr: { $gte: [{ $size: '$fields.acceptance_criteria' }, 3] },
     });
-    const allFeatures = await collection.countDocuments({ type: 'FEATURE', is_demo: true });
+    const allFeatures = await collection.countDocuments({ type: 'FEATURE' });
     const criticalAll = await collection.countDocuments({
       type: 'BUG',
       'fields.severity': 'CRITICAL',
