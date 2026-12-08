@@ -41,15 +41,35 @@ async function main(): Promise<void> {
     const common = await commonDependents(neo.read, a.id, b.id);
     console.table(common.map((m) => ({ module: m.name })));
 
-    console.log(`N3: one PostgreSQL statement for the graph result\n${OPEN_WORK_SQL}\n`);
-    const impactOfA = await affectedModules(neo.read, a.id);
-    const work = await openWorkOnModules(
-      pool,
-      impactOfA.modules.map((m) => m.id),
-      a.id,
+        console.log(`N3: one PostgreSQL statement for the graph result\n${OPEN_WORK_SQL}\n`);
+
+    // Use the first request whose modules have sprint work on them, so the result is not empty.
+    const candidates = await pool.query<{ id: string; seq: number }>(
+      `SELECT cr.id, cr.seq
+         FROM change_request cr JOIN project p ON p.id = cr.project_id
+        WHERE p.is_demo AND p.name ILIKE '%Acme%'
+        ORDER BY cr.seq LIMIT 30`,
     );
-    console.log(`Requests in progress that touch the ${impactOfA.modules.length} modules of #${a.seq}:`);
-    console.table(work);
+    let shown = false;
+    for (const candidate of candidates.rows) {
+      const impact = await affectedModules(neo.read, candidate.id);
+      const work = await openWorkOnModules(
+        pool,
+        impact.modules.map((m) => m.id),
+        candidate.id,
+      );
+      if (work.length === 0) continue;
+
+      console.log(
+        `Requests in the current sprint that touch the ${impact.modules.length} modules of #${candidate.seq}:`,
+      );
+      console.table(work);
+      shown = true;
+      break;
+    }
+    if (!shown) {
+      console.log('No request of the current sprint touches the modules of the first 30 Acme requests.');
+    }
   } finally {
     await pool.end();
     await neo.driver.close();

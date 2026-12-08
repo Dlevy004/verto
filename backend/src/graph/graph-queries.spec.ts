@@ -1,4 +1,4 @@
-import { summarizeImpact } from './graph-queries';
+import { OPEN_WORK_SQL, summarizeImpact } from './graph-queries';
 
 describe('summarizeImpact', () => {
   it('finds the frozen modules among the affected ones', () => {
@@ -18,5 +18,16 @@ describe('summarizeImpact', () => {
 
   it('returns an empty impact for no rows', () => {
     expect(summarizeImpact([])).toEqual({ modules: [], blockers: [] });
+  });
+});
+
+describe('OPEN_WORK_SQL', () => {
+  it('lists only requests of the current sprint, not approved (backlog) ones', () => {
+    expect(OPEN_WORK_SQL).toContain("cr.status = 'IN_SPRINT'");
+    expect(OPEN_WORK_SQL).not.toContain('APPROVED');
+  });
+
+  it('can leave out one request', () => {
+    expect(OPEN_WORK_SQL).toContain('cr.id <> $2::uuid');
   });
 });
