@@ -29,3 +29,11 @@ export function sameNames(a: string[], b: string[]): boolean {
   const right = [...new Set(b)].sort();
   return left.length === right.length && left.every((name, i) => name === right[i]);
 }
+
+/**
+ * True when a decision was made before the source record changed: it cannot describe the change.
+ * Equal times count as fresh (an approval saves the decision and the change in one transaction).
+ */
+export function decisionPredatesSource(decidedAt: Date, sourceUpdatedAt: Date): boolean {
+  return decidedAt.getTime() < sourceUpdatedAt.getTime();
+}
