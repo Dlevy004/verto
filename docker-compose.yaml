@@ -14,7 +14,7 @@ services:
       interval: 5s
       retries: 20
   mongo:
-    image: mongo:7.0
+    image: mongo:7.0.45
     ports: ["127.0.0.1:27017:27017"]
     volumes:
       - mongodata:/data/db
@@ -24,14 +24,14 @@ services:
       interval: 5s
       retries: 20
   redis:
-    image: redis:7.4-alpine
+    image: redis:7.4.12
     ports: ["127.0.0.1:6379:6379"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       retries: 20
   neo4j:
-    image: neo4j:5.26
+    image: neo4j:5.26.32
     environment:
       NEO4J_AUTH: neo4j/${NEO4J_PASSWORD}
     ports: ["127.0.0.1:7474:7474", "127.0.0.1:7687:7687"]

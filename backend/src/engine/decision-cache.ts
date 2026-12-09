@@ -198,3 +198,29 @@ export async function releaseTriageLock(
   const released = await redis.eval(RELEASE_SCRIPT, 1, lockKey(requestId), token);
   return released === 1;
 }
+
+/**
+ * Fills the decision cache for the given projects, so the cache holds real entries after a seed.
+ * Every entry keeps the normal TTL: the cache stays a copy of the decision table.
+ * Returns the number of decisions that are in the cache after the call: cache hits and successful
+ * fills. A fill that was rejected (an invalidation came in between) is not counted.
+ */
+export async function warmDecisionCache(
+  redis: Redis,
+  pool: Pool,
+  projectIds: string[],
+): Promise<number> {
+  const requests = await pool.query<{ request_id: string }>(
+    `SELECT DISTINCT d.request_id
+       FROM decision d JOIN change_request cr ON cr.id = d.request_id
+      WHERE cr.project_id = ANY($1::uuid[])`,
+    [projectIds],
+  );
+
+  let cached = 0;
+  for (const row of requests.rows) {
+    const read = await getDecision(redis, pool, row.request_id);
+    if (read.cached) cached++;
+  }
+  return cached;
+}

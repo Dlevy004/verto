@@ -169,186 +169,186 @@ importers:
   backend:
     dependencies:
       '@huggingface/transformers':
-        specifier: ^4.3.2
+        specifier: 4.3.2
         version: 4.3.2(@types/node@24.19.2)
       '@nestjs/common':
-        specifier: ^12.0.1
+        specifier: 12.3.3
         version: 12.3.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
       '@nestjs/config':
-        specifier: ^12.1.0
+        specifier: 12.1.0
         version: 12.1.0(@nestjs/common@12.3.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(rxjs@7.8.2)
       '@nestjs/core':
-        specifier: ^12.0.1
+        specifier: 12.3.3
         version: 12.3.3(@nestjs/common@12.3.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/platform-express@12.3.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/platform-express':
-        specifier: ^12.0.1
+        specifier: 12.3.3
         version: 12.3.3(@nestjs/common@12.3.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.3.3)(supports-color@8.1.1)
       '@qdrant/js-client-rest':
         specifier: 1.12.0
         version: 1.12.0(typescript@6.0.3)
       ioredis:
-        specifier: ^6.0.0
+        specifier: 6.0.0
         version: 6.0.0(supports-color@8.1.1)
       mongodb:
-        specifier: ^7.8.0
+        specifier: 7.8.0
         version: 7.8.0(socks@2.8.10)
       neo4j-driver:
-        specifier: ^6.3.0
+        specifier: 6.3.0
         version: 6.3.0
       pg:
-        specifier: ^8.23.1
+        specifier: 8.23.1
         version: 8.23.1
       reflect-metadata:
-        specifier: ^0.2.2
+        specifier: 0.2.2
         version: 0.2.2
       rxjs:
-        specifier: ^7.8.1
+        specifier: 7.8.2
         version: 7.8.2
     devDependencies:
       '@faker-js/faker':
-        specifier: ^10.6.0
+        specifier: 10.6.0
         version: 10.6.0
       '@nestjs/cli':
-        specifier: ^12.0.0
+        specifier: 12.0.11
         version: 12.0.11(@types/node@24.19.2)(prettier@3.9.10)(ts-loader@9.6.2(typescript@6.0.3)(webpack@5.112.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)(sharp@0.35.5(@types/node@24.19.2))(uglify-js@3.19.3)))(webpack@5.112.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)(sharp@0.35.5(@types/node@24.19.2))(uglify-js@3.19.3))
       '@nestjs/mau':
-        specifier: ^0.2.6
+        specifier: 0.2.9
         version: 0.2.9
       '@nestjs/schematics':
-        specifier: ^12.0.0
+        specifier: 12.0.12
         version: 12.0.12(chokidar@5.0.0)(prettier@3.9.10)(typescript@6.0.3)
       '@nestjs/testing':
-        specifier: ^12.0.1
+        specifier: 12.3.3
         version: 12.3.3(@nestjs/common@12.3.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.3.3)(@nestjs/platform-express@12.3.3)
       '@types/express':
-        specifier: ^5.0.0
+        specifier: 5.0.6
         version: 5.0.6
       '@types/jest':
-        specifier: ^30.0.0
+        specifier: 30.0.0
         version: 30.0.0
       '@types/node':
-        specifier: ^24.0.0
+        specifier: 24.19.2
         version: 24.19.2
       '@types/pg':
-        specifier: ^8.23.1
+        specifier: 8.23.1
         version: 8.23.1
       '@types/supertest':
-        specifier: ^7.0.0
+        specifier: 7.2.1
         version: 7.2.1
       jest:
-        specifier: ^30.0.0
+        specifier: 30.5.2
         version: 30.5.2(@types/node@24.19.2)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@24.19.2)(typescript@6.0.3))
       oxlint:
-        specifier: ^1.58.0
+        specifier: 1.91.0
         version: 1.91.0(oxlint-tsgolint@7.0.2005)
       oxlint-tsgolint:
-        specifier: ^7.0.2001
+        specifier: 7.0.2005
         version: 7.0.2005
       prettier:
-        specifier: ^3.4.2
+        specifier: 3.9.10
         version: 3.9.10
       source-map-support:
-        specifier: ^0.5.21
+        specifier: 0.5.21
         version: 0.5.21
       supertest:
-        specifier: ^7.0.0
+        specifier: 7.3.1
         version: 7.3.1(supports-color@8.1.1)
       ts-jest:
-        specifier: ^29.4.0
+        specifier: 29.4.15
         version: 29.4.15(@babel/core@7.29.13(supports-color@8.1.1))(@jest/transform@30.5.2(supports-color@8.1.1))(@jest/types@30.5.1)(babel-jest@30.5.2(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(esbuild@0.28.2)(jest-util@30.5.1)(jest@30.5.2(@types/node@24.19.2)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@24.19.2)(typescript@6.0.3)))(typescript@6.0.3)
       ts-loader:
-        specifier: ^9.5.2
+        specifier: 9.6.2
         version: 9.6.2(typescript@6.0.3)(webpack@5.112.2(esbuild@0.28.2)(lightningcss@1.33.0)(postcss@8.5.32)(sharp@0.35.5(@types/node@24.19.2))(uglify-js@3.19.3))
       ts-node:
-        specifier: ^10.9.2
+        specifier: 10.9.2
         version: 10.9.2(@types/node@24.19.2)(typescript@6.0.3)
       tsconfig-paths:
-        specifier: ^4.2.0
+        specifier: 4.2.0
         version: 4.2.0
       tsx:
-        specifier: ^4.23.15
+        specifier: 4.23.15
         version: 4.23.15
       typescript:
-        specifier: ^6.0.2
+        specifier: 6.0.3
         version: 6.0.3
 
   frontend:
     dependencies:
       '@fontsource-variable/geist':
-        specifier: ^5.3.0
+        specifier: 5.3.0
         version: 5.3.0
       '@tailwindcss/vite':
-        specifier: ^4
+        specifier: 4.3.4
         version: 4.3.4(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(terser@5.51.2))
       class-variance-authority:
-        specifier: ^0.7.1
+        specifier: 0.7.1
         version: 0.7.1
       cn:
-        specifier: ^0.5.2
+        specifier: 0.5.2
         version: 0.5.2
       lucide-react:
-        specifier: ^1.68.0
+        specifier: 1.69.0
         version: 1.69.0(@types/react@19.3.0)(react@19.3.1)
       radix-ui:
-        specifier: ^1.8.1
+        specifier: 1.8.1
         version: 1.8.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
-        specifier: ^19.3.1
+        specifier: 19.3.1
         version: 19.3.1
       react-dom:
-        specifier: ^19.3.1
+        specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
       shadcn:
-        specifier: ^4.23.0
+        specifier: 4.23.0
         version: 4.23.0(supports-color@8.1.1)
       tailwindcss:
-        specifier: ^4
+        specifier: 4.3.4
         version: 4.3.4
       tw-animate-css:
-        specifier: ^1.4.0
+        specifier: 1.4.0
         version: 1.4.0
     devDependencies:
       '@eslint/js':
-        specifier: ^10
+        specifier: 10.0.1
         version: 10.0.1(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))
       '@types/node':
-        specifier: ^24
+        specifier: 24.19.2
         version: 24.19.2
       '@types/react':
-        specifier: ^19
+        specifier: 19.3.0
         version: 19.3.0
       '@types/react-dom':
-        specifier: ^19
+        specifier: 19.3.0
         version: 19.3.0(@types/react@19.3.0)
       '@vitejs/plugin-react':
-        specifier: ^6
+        specifier: 6.2.1
         version: 6.2.1(vite@8.3.6(@types/node@24.19.2)(jiti@2.7.0)(terser@5.51.2))
       eslint:
-        specifier: ^10
+        specifier: 10.14.0
         version: 10.14.0(jiti@2.7.0)(supports-color@8.1.1)
       eslint-plugin-react-hooks:
-        specifier: ^7.1.1
+        specifier: 7.1.1
         version: 7.1.1(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)
       eslint-plugin-react-refresh:
-        specifier: ^0.5.7
+        specifier: 0.5.7
         version: 0.5.7(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))
       globals:
-        specifier: ^17
+        specifier: 17.14.0
         version: 17.14.0
       prettier:
-        specifier: ^3.9.10
+        specifier: 3.9.10
         version: 3.9.10
       prettier-plugin-tailwindcss:
-        specifier: ^0.8.1
+        specifier: 0.8.1
         version: 0.8.1(prettier@3.9.10)
       typescript:
-        specifier: ~6.0.2
+        specifier: 6.0.3
         version: 6.0.3
       typescript-eslint:
-        specifier: ^8
+        specifier: 8.72.1
         version: 8.72.1(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
       vite:
-        specifier: ^8
+        specifier: 8.3.6
         version: 8.3.6(@types/node@24.19.2)(jiti@2.7.0)(terser@5.51.2)
 
 packages:
