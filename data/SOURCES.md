@@ -34,13 +34,33 @@ All data in the five stores is **generated** by `pnpm seed`. No real data and no
 
 ## Derived copies
 
-PostgreSQL and MongoDB hold the original records. The Redis entries, the Neo4j graph and the vectors are
-copies. Each copy keeps the id of its source and the time of its last refresh.
+PostgreSQL and MongoDB hold the original records. The Redis entries, the vectors and the Neo4j nodes are
+copies. Each cached decision, each vector row or point, and each Neo4j node keeps the id of its source and
+the time of its last refresh. The Neo4j relationships (`DEPENDS_ON`, `TOUCHES`) have no such properties:
+they are rebuilt together with the nodes of their project.
 The embeddings come from the model `all-MiniLM-L6-v2` (384 dimensions, normalized).
 
-## Snapshot and removal
+## Snapshot
 
 - `data/export/` is a snapshot of the generated data as JSON Lines files (`pnpm data:export`).
   The vectors are not exported: `pnpm embed` rebuilds them.
-- Every demo record has `is_demo = true` (PostgreSQL, MongoDB) or a `project_id` of a demo project
-  (the other stores). `pnpm seed:clear` removes all of it and leaves real data untouched.
+- The export contains **demo records only**. Records that are not demo records are left out, and the
+  command prints how many were skipped per file. Check `git diff data/export` before you commit a new snapshot.
+- The dates in the snapshot (creation times, retainer months) depend on the day of the seed run,
+  so a new export changes them.
+
+## How demo records are identified and removed
+
+| Store | How demo records are identified |
+| --- | --- |
+| PostgreSQL | `app_user.is_demo` and `project.is_demo`. All other tables belong to a demo project through foreign keys: contracts, retainer budgets, modules and requests through the project; passages through their contract; dependencies through their modules; request-module links, decisions, comments and attachments through their request; audit entries through the project. |
+| MongoDB | `is_demo: true` on the payload document |
+| Neo4j | the `is_demo` property of the nodes |
+| Qdrant | the `is_demo` payload field |
+| pgvector | the rows belong to a project and are deleted with it |
+| Redis | the keys have no project or demo flag; they use the request id (`request:<request id>:decision`). `pnpm seed:clear` drops all cached decisions, because the cache is rebuilt on demand |
+
+**Warning.** `pnpm seed:clear` deletes demo projects with everything inside them, also requests that
+were added to a demo project later, whoever created them. It also deletes the demo users and the rows
+that depend on them, for example the membership of a demo user in another project. Clear the demo data
+before you add real data, and save or move anything real that is linked to a demo record first.
