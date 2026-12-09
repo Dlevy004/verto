@@ -31,8 +31,11 @@ pnpm seed                     # generates the demo data in all five stores
 ```
 
 PostgreSQL is published on port 5433 of the host (the container uses 5432).
-To use the app later with your own data, remove the demo data with `pnpm seed:clear`.
-Records with `is_demo = true` are the only ones that are removed.
+
+Clear the demo data with `pnpm seed:clear` before you add real data. It deletes the demo projects with
+everything inside them (also requests that were added to them later), the demo users, and the rows that
+depend on them, for example the membership of a demo user in another project. Real projects and users
+are kept, but save anything real that is linked to a demo record first.x0
 
 ## Commands
 
@@ -42,12 +45,12 @@ Records with `is_demo = true` are the only ones that are removed.
 | `pnpm db:reset [store]` | delete the data of a store and start it again (asks first) |
 | `pnpm seed`, `pnpm seed:clear` | generate or remove the demo data |
 | `pnpm embed` | rebuild the vectors in pgvector and Qdrant |
-| `pnpm evaluate [name]` | measure the decisions, passage retrieval and duplicate detection on the frozen tests |
+| `pnpm evaluate [name]` | measure the decisions, passage retrieval and duplicate detection on the frozen tests (the normal run is `pnpm evaluate tuned`) |
+| `pnpm data:export` | export a snapshot of the demo data to `data/export` (real records are never exported) |
 | `pnpm tune`, `pnpm compare` | tune the thresholds, then compare the tuned run with the baseline |
 | `pnpm bench:vector` | pgvector against Qdrant: ANN recall, shared ids, 5% filter, latency |
 | `pnpm demo:*` | demos of the required queries (see below) |
 | `pnpm report:numbers` | records and versions per store, key results, consistency checks |
-| `pnpm data:export` | export a snapshot of the generated data to `data/export` |
 | `pnpm --filter backend test` | unit tests |
 
 ## Where to find each result
@@ -60,7 +63,7 @@ Records with `is_demo = true` are the only ones that are removed.
 | Graph queries and the PostgreSQL query that follows | `pnpm demo:graph` | console |
 | One query joined with business tables, in pgvector and in Qdrant | `pnpm demo:vector-join` | console |
 | One source update and its derived copies | `pnpm demo:cross-store-update` | console |
-| Accuracy before and after tuning | `pnpm evaluate baseline`, `pnpm evaluate tuned`, `pnpm compare` | `results/` |
+| Accuracy before and after tuning | `pnpm evaluate tuned`, `pnpm compare` (against the committed `results/baseline.json`) | `results/` |
 | pgvector against Qdrant | `pnpm bench:vector` | `results/vector-benchmark.md` |
 | All numbers on one page | `pnpm report:numbers` | `results/summary.md` |
 
@@ -73,8 +76,11 @@ The test cases and labels were written before any tuning and are in `tests/`:
 - `duplicate-pairs.jsonl`: 25 labelled pairs (12 duplicates)
 - `ann-queries.jsonl`: 20 queries for the vector benchmark
 
-`results/baseline.*` is the run before tuning. The SHA-256 hashes of the test files are stored
-in every result file, so a result can always be tied to the test version it used.
+`results/baseline.*` is the run before tuning, and it is committed. The normal workflow is
+`pnpm evaluate tuned` and `pnpm compare`. The baseline is never overwritten by accident: to create it
+again on purpose, delete `results/baseline.*` (the deletion shows up in git) and run
+`pnpm evaluate baseline`; that run always uses the pre-tuning configuration. The SHA-256 hashes of
+the test files are stored in every result file, so a result can always be tied to the test version it used.
 
 ## Data
 
