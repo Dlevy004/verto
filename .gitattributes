@@ -1,1 +1,2 @@
 tests/*.jsonl text eol=lf
+data/export/*.jsonl text eol=lf
