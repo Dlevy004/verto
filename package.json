@@ -26,7 +26,10 @@
     "demo:vector-join": "pnpm --filter backend demo:vector-join",
     "demo:mongo-validation": "pnpm --filter backend demo:mongo-validation",
     "demo:graph": "pnpm --filter backend demo:graph",
-    "demo:cross-store-update": "pnpm --filter backend demo:cross-store-update"
+    "demo:cross-store-update": "pnpm --filter backend demo:cross-store-update",
+    "report:numbers": "pnpm --filter backend report:numbers",
+    "data:export": "pnpm --filter backend data:export",
+    "pin-versions": "node scripts/pin-versions.mjs"
   },
   "keywords": [],
   "author": "",
