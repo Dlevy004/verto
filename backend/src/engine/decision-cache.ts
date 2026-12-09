@@ -202,7 +202,8 @@ export async function releaseTriageLock(
 /**
  * Fills the decision cache for the given projects, so the cache holds real entries after a seed.
  * Every entry keeps the normal TTL: the cache stays a copy of the decision table.
- * Returns the number of cached decisions.
+ * Returns the number of decisions that are in the cache after the call: cache hits and successful
+ * fills. A fill that was rejected (an invalidation came in between) is not counted.
  */
 export async function warmDecisionCache(
   redis: Redis,
@@ -219,7 +220,7 @@ export async function warmDecisionCache(
   let cached = 0;
   for (const row of requests.rows) {
     const read = await getDecision(redis, pool, row.request_id);
-    if (read.decision) cached++;
+    if (read.cached) cached++;
   }
   return cached;
 }
