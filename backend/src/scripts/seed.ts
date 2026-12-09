@@ -12,6 +12,7 @@ import { createNeo4j } from './neo4j-runner';
 import { QdrantClient } from '@qdrant/js-client-rest';
 import { QDRANT_COLLECTION, syncVectors } from '../vectors/vector-sync';
 import Redis from 'ioredis';
+import { warmDecisionCache } from '../engine/decision-cache';
 
 faker.seed(42);
 
@@ -462,6 +463,13 @@ async function main() {
       demoProjects.rows.map((r) => r.id),
     );
 
+    // the decision cache gets real entries (with the normal TTL), so Redis holds data after a seed
+    const warmedDecisions = await warmDecisionCache(
+      redis,
+      pool,
+      demoProjects.rows.map((r) => r.id),
+    );
+
     const counts: Record<string, number> = {};
     for (const t of [
       'app_user',
@@ -496,6 +504,8 @@ async function main() {
     counts['qdrant: points'] = (
       await qdrant.count(QDRANT_COLLECTION, { exact: true })
     ).count;
+
+    counts['redis: cached decisions'] = warmedDecisions;
 
     console.table(counts);
   } catch (e) {
