@@ -1,7 +1,7 @@
-# Verto
+# verto
 
-Verto helps a software agency decide what to do with change requests from its clients.
-When a client asks for a change, Verto checks the request against the signed contract, the
+The *verto* helps a software agency decide what to do with change requests from its clients.
+When a client asks for a change, *verto* checks the request against the signed contract, the
 hours left in the monthly retainer, the dependencies between modules and earlier requests,
 and gives one of four verdicts: `IN_SCOPE`, `SCOPE_CREEP`, `REQUIRES_ALIGNMENT` or `REJECTED`.
 
