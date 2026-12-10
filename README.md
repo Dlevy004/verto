@@ -88,6 +88,76 @@ the test files are stored in every result file, so a result can always be tied t
 
 See [data/SOURCES.md](data/SOURCES.md): the data is generated with a fixed seed, and a snapshot is in `data/export`.
 
+## Vector stores: pgvector and Qdrant
+
+Both stores hold the same 560 vectors (320 contract passages and 240 earlier requests): the same
+`all-MiniLM-L6-v2` embeddings (384 dimensions, normalized), cosine distance and the same text ids
+(`dcp-0001`, `drq-0001`, ...). Before every benchmark the code checks that the two stores match
+(ids, project of every id, and the embeddings within a small tolerance).
+
+| | pgvector | Qdrant |
+| --- | --- | --- |
+| What it is | an extension of PostgreSQL; vectors are a column in a table | a separate vector database with its own API |
+| Role in Verto | **primary** store of the decision engine: the nearest contract passages and the duplicate check | **second copy**: it runs the same searches in shadow mode (the decision details record whether both stores return the same top passage) and is the other side of the benchmark |
+| Business data | one SQL statement joins the search with contracts, projects and retainer hours | the search returns ids; a second SQL statement loads the business data |
+| Consistency | in the same database as the business data (transactions) | a derived copy: it must be refreshed from PostgreSQL (`pnpm embed`) |
+| Filtering | a `WHERE` clause that is applied after the HNSW index scan | payload indexes (`project_id`, `doc_type`, `category`); the filter is part of the search |
+| Index tuning | `hnsw.ef_search`, `hnsw.iterative_scan` (pgvector 0.8) | `hnsw_ef`, `indexing_threshold`, `full_scan_threshold` |
+
+**What the benchmark shows** (`pnpm bench:vector`, 20 frozen queries, top-10, results in
+`results/vector-benchmark.md`). ANN recall@10 is the share of the exact top-10 of the same store that
+the HNSW search found.
+
+- The exact top-10 lists of the two stores share 10 of 10 ids for every query, with and without the filter.
+- Without a filter, both stores find almost all neighbours: recall 0.990 / 1.000 / 1.000 (pgvector) and
+  0.995 / 1.000 / 1.000 (Qdrant) for `ef` = 10 / 40 / 100.
+- With a filter that keeps 5.0% of the rows (one project, 28 of 560 vectors), pgvector **without iterative
+  scan returns fewer results than asked for**: 1.95 / 5.20 / 8.30 of 10 (recall 0.195 / 0.520 / 0.830).
+  The index finds `ef_search` candidates first and the filter removes most of them. With
+  `hnsw.iterative_scan` = `relaxed_order` or `strict_order` it returns 10 results with recall 1.000.
+  Qdrant, with payload indexes, returns 10 results with recall 0.990 / 1.000 / 1.000.
+- The join query (`pnpm demo:vector-join`) needs one SQL statement in pgvector and a vector search plus
+  one SQL statement in Qdrant, and both return the same five passages in the same order.
+
+**How to read the results.** The corpus is small (560 vectors). The application collection of Qdrant holds
+about 840 KB, which is below its default indexing threshold, so Qdrant would answer from a plain scan.
+The benchmark therefore uses a copy of the collection with a low `indexing_threshold`, so the HNSW graph is
+built, and reports the index state. The pgvector runs use a temporary table with only the HNSW index, so
+the planner cannot use the B-tree index on `project_id` and return exact results. The latency numbers are
+measured in the Node.js process and include the network round trip; the Qdrant values (about 55 ms) are
+dominated by client and transport overhead on this setup, so they must not be read as a search-speed comparison.
+
+**Which store to choose.** pgvector is the simpler choice when the vectors belong to data that is already in
+PostgreSQL: one system, one transaction, joins in SQL, and enough for a corpus of this size, as long as
+filtered searches use iterative scan. Qdrant is the better fit when the vector search is large or very
+filter-heavy, or needs to scale on its own, at the price of a second system that must be kept in sync.
+
+## Measured results on the test cases
+
+The 30 decision cases, 20 passage labels and 25 duplicate pairs in `tests/` were written and committed
+before any tuning. Every result file stores the SHA-256 hash of the test files, and `pnpm compare` stops
+if the hashes of two runs differ.
+
+| Command | What it measures |
+| --- | --- |
+| `pnpm evaluate tuned` | the decisions, the passage retrieval and the duplicate detection with the current thresholds |
+| `pnpm compare` | the difference to the committed pre-tuning run (`results/baseline.*`), case by case |
+| `pnpm tune` | the threshold search, with a leave-one-out estimate and a sensitivity table |
+
+Results (see `results/summary.md` and `results/comparison.md`):
+
+| Metric | Before tuning | After tuning |
+| --- | --- | --- |
+| Correct reason (30 cases) | 15/30 (50.0%) | 23/30 (76.7%) |
+| Correct verdict (30 cases) | 19/30 (63.3%) | 25/30 (83.3%) |
+| Leave-one-out estimate (reasons) | - | 20/30 |
+| Passage retrieval recall@5 / MRR | 1.000 / 0.975 | unchanged (does not depend on the thresholds) |
+| Duplicate detection at 0.75 (precision / recall) | 0.875 / 0.583 | unchanged |
+
+The tuning changed `thetaScope` from 0.50 to 0.37 and switched on the exclusion signal (`thetaExclude` 0.47).
+It fixed 9 cases and broke 1 (`dc-26`). The tuned score is measured on the same 30 cases that were used for
+the tuning, so the leave-one-out estimate is the more honest number.
+
 ## Known limit
 
 The embedding similarity measures how close the topic of a request is, not whether the contract
