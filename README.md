@@ -5,6 +5,8 @@ When a client asks for a change, *verto* checks the request against the signed c
 hours left in the monthly retainer, the dependencies between modules and earlier requests,
 and gives one of four verdicts: `IN_SCOPE`, `SCOPE_CREEP`, `REQUIRES_ALIGNMENT` or `REJECTED`.
 
+## The role of the five stores
+
 The decision uses five data stores. Each one keeps the data that fits it best.
 
 | Store | What it holds | Why it is kept here |
