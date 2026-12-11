@@ -161,69 +161,6 @@ are kept, but save anything real that is linked to a demo record first.x0
 | pgvector against Qdrant | `pnpm bench:vector` | `results/vector-benchmark.md` |
 | All numbers on one page | `pnpm report:numbers` | `results/summary.md` |
 
-## Tests and labels
-
-The test cases and labels were written before any tuning and are in `tests/`:
-
-- `decision-cases.jsonl`: 30 requests with the expected verdict and reason
-- `passage-labels.jsonl`: 20 requests with the contract passages that cover them
-- `duplicate-pairs.jsonl`: 25 labelled pairs (12 duplicates)
-- `ann-queries.jsonl`: 20 queries for the vector benchmark
-
-`results/baseline.*` is the run before tuning, and it is committed. The normal workflow is
-`pnpm evaluate tuned` and `pnpm compare`. The baseline is never overwritten by accident: to create it
-again on purpose, delete `results/baseline.*` (the deletion shows up in git) and run
-`pnpm evaluate baseline`; that run always uses the pre-tuning configuration. The SHA-256 hashes of
-the test files are stored in every result file, so a result can always be tied to the test version it used.
-
-## Data
-
-See [data/SOURCES.md](data/SOURCES.md): the data is generated with a fixed seed, and a snapshot is in `data/export`.
-
-## Vector stores: pgvector and Qdrant
-
-Both stores hold the same 560 vectors (320 contract passages and 240 earlier requests): the same
-`all-MiniLM-L6-v2` embeddings (384 dimensions, normalized), cosine distance and the same text ids
-(`dcp-0001`, `drq-0001`, ...). Before every benchmark the code checks that the two stores match
-(ids, project of every id, and the embeddings within a small tolerance).
-
-| | pgvector | Qdrant |
-| --- | --- | --- |
-| What it is | an extension of PostgreSQL; vectors are a column in a table | a separate vector database with its own API |
-| Role in Verto | **primary** store of the decision engine: the nearest contract passages and the duplicate check | **second copy**: it runs the same searches in shadow mode (the decision details record whether both stores return the same top passage) and is the other side of the benchmark |
-| Business data | one SQL statement joins the search with contracts, projects and retainer hours | the search returns ids; a second SQL statement loads the business data |
-| Consistency | in the same database as the business data (transactions) | a derived copy: it must be refreshed from PostgreSQL (`pnpm embed`) |
-| Filtering | a `WHERE` clause that is applied after the HNSW index scan | payload indexes (`project_id`, `doc_type`, `category`); the filter is part of the search |
-| Index tuning | `hnsw.ef_search`, `hnsw.iterative_scan` (pgvector 0.8) | `hnsw_ef`, `indexing_threshold`, `full_scan_threshold` |
-
-**What the benchmark shows** (`pnpm bench:vector`, 20 frozen queries, top-10, results in
-`results/vector-benchmark.md`). ANN recall@10 is the share of the exact top-10 of the same store that
-the HNSW search found.
-
-- The exact top-10 lists of the two stores share 10 of 10 ids for every query, with and without the filter.
-- Without a filter, both stores find almost all neighbours: recall 0.990 / 1.000 / 1.000 (pgvector) and
-  0.995 / 1.000 / 1.000 (Qdrant) for `ef` = 10 / 40 / 100.
-- With a filter that keeps 5.0% of the rows (one project, 28 of 560 vectors), pgvector **without iterative
-  scan returns fewer results than asked for**: 1.95 / 5.20 / 8.30 of 10 (recall 0.195 / 0.520 / 0.830).
-  The index finds `ef_search` candidates first and the filter removes most of them. With
-  `hnsw.iterative_scan` = `relaxed_order` or `strict_order` it returns 10 results with recall 1.000.
-  Qdrant, with payload indexes, returns 10 results with recall 0.990 / 1.000 / 1.000.
-- The join query (`pnpm demo:vector-join`) needs one SQL statement in pgvector and a vector search plus
-  one SQL statement in Qdrant, and both return the same five passages in the same order.
-
-**How to read the results.** The corpus is small (560 vectors). The application collection of Qdrant holds
-about 840 KB, which is below its default indexing threshold, so Qdrant would answer from a plain scan.
-The benchmark therefore uses a copy of the collection with a low `indexing_threshold`, so the HNSW graph is
-built, and reports the index state. The pgvector runs use a temporary table with only the HNSW index, so
-the planner cannot use the B-tree index on `project_id` and return exact results. The latency numbers are
-measured in the Node.js process and include the network round trip; the Qdrant values (about 55 ms) are
-dominated by client and transport overhead on this setup, so they must not be read as a search-speed comparison.
-
-**Which store to choose.** pgvector is the simpler choice when the vectors belong to data that is already in
-PostgreSQL: one system, one transaction, joins in SQL, and enough for a corpus of this size, as long as
-filtered searches use iterative scan. Qdrant is the better fit when the vector search is large or very
-filter-heavy, or needs to scale on its own, at the price of a second system that must be kept in sync.
-
 ## Measured results on the test cases
 
 The 30 decision cases, 20 passage labels and 25 duplicate pairs in `tests/` were written and committed
