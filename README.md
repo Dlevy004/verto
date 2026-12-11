@@ -43,8 +43,74 @@ The decision uses five data stores. Each one keeps the data that fits it best.
 | Neo4j | modules and their dependencies | "What does this change affect?" is a walk through dependency chains of any depth, which one graph pattern expresses. |
 | pgvector and Qdrant | embeddings of contract passages and earlier requests | "Is this covered by the contract?" and "was this asked before?" depend on meaning, not keywords, so texts are searched by similarity. The two vector stores hold the same data and are compared side by side. |
 
-PostgreSQL and MongoDB hold the original data. The cached decisions, the graph and the vectors are
-copies with a source id and a refresh time.
+### Vector stores: pgvector and Qdrant
+
+- Both stores hold the same 560 vectors (320 contract passages and 240 earlier requests):
+    - the same `all-MiniLM-L6-v2` embeddings (384 dimensions, normalized), cosine distance and the same text IDs
+    (`dcp-0001`, `drq-0001`, ...).
+    - Before every benchmark the code checks that the two stores match (ids, project of every id, and the embeddings within a small tolerance).
+
+| | pgvector | Qdrant |
+| --- | --- | --- |
+| What it is | an extension of PostgreSQL; vectors are a column in a table | a separate vector database with its own API |
+| Role in *verto* | **primary** store of the decision engine: the nearest contract passages and the duplicate check | **second copy**: it runs the same searches in shadow mode (the decision details record whether both stores return the same top passage) and is the other side of the benchmark |
+| Business data | one SQL statement joins the search with contracts, projects and retainer hours | the search returns ids; a second SQL statement loads the business data |
+| Consistency | in the same database as the business data (transactions) | a derived copy: it must be refreshed from PostgreSQL (`pnpm embed`) |
+| Filtering | a `WHERE` clause that is applied after the HNSW index scan | payload indexes (`project_id`, `doc_type`, `category`); the filter is part of the search |
+| Index tuning | `hnsw.ef_search`, `hnsw.iterative_scan` (pgvector 0.8) | `hnsw_ef`, `indexing_threshold`, `full_scan_threshold` |
+
+**What the benchmark shows** (`pnpm bench:vector`, 20 frozen queries, top-10, results in
+`results/vector-benchmark.md`)
+
+- ANN recall@10 is the share of the exact top-10 of the same store that
+the HNSW search found.
+
+- The exact top-10 lists of the two stores share 10 of 10 ids for every query, with and without the filter.
+- Without a filter, both stores find almost all neighbours: recall 0.990 / 1.000 / 1.000 (pgvector) and
+  0.995 / 1.000 / 1.000 (Qdrant) for `ef` = 10 / 40 / 100.
+- With a filter that keeps 5.0% of the rows (one project, 28 of 560 vectors), pgvector **without iterative
+  scan returns fewer results than asked for**: 1.95 / 5.20 / 8.30 of 10 (recall 0.195 / 0.520 / 0.830).
+  The index finds `ef_search` candidates first and the filter removes most of them. With
+  `hnsw.iterative_scan` = `relaxed_order` or `strict_order` it returns 10 results with recall 1.000.
+  Qdrant, with payload indexes, returns 10 results with recall 0.990 / 1.000 / 1.000.
+- The join query (`pnpm demo:vector-join`) needs one SQL statement in pgvector and a vector search plus
+  one SQL statement in Qdrant, and both return the same five passages in the same order.
+
+**How to read the results**
+
+- The corpus is small (560 vectors).
+- The application collection of Qdrant holds about 840 KB, which is below its default indexing threshold, so Qdrant would answer from a plain scan.
+- The benchmark therefore uses a copy of the collection with a low `indexing_threshold`, so the HNSW graph is built, and reports the index state.
+- The pgvector runs use a temporary table with only the HNSW index, so the planner cannot use the B-tree index on `project_id` and return exact results.
+- The latency numbers are measured in the Node.js process and include the network round trip; the Qdrant values (about 55 ms) are dominated by client and transport overhead on this setup, so they must not be read as a search-speed comparison.
+
+### One update across the five stores
+
+- Demonstrated by `pnpm demo:cross-store-update`, which:
+    - modifies an existing change request in the primary stores (PostgreSQL `change_request` and MongoDB `request_payloads`)
+    - inspects the stale state across all derived stores
+    - and then runs `refreshRequestCopies` to synchronize them:
+
+    | Store | Before refresh (stale state) | After refresh |
+    | --- | --- | --- |
+    | **PostgreSQL & MongoDB** *(source)* | Updated with new text/modules and a newer `updated_at` timestamp | Remains the source of truth |
+    | **Redis** *(cache)* | Invalidated immediately on source update (cached decision removed) | Re-populated on the next decision evaluation with a fresh TTL |
+    | **pgvector & Qdrant** *(vectors)* | Still hold the old embedding and old `refreshed_at` timestamp (similarity to the new text drops) | Re-embedded from the updated text (`refreshed_at` updated, similarity restored to `1.0`) |
+    | **Neo4j** *(graph)* | `Request` node still has the old title, old `TOUCHES` edges, and old `refreshed_at` | Node properties, `TOUCHES` relationships, and `refreshed_at` updated to match PostgreSQL |
+
+### Tests
+
+- **Written before tuning (verified by Git & SHA-256):** All four frozen test files in `tests/` and the pre-tuning `results/baseline.json` were committed before any threshold tuning.
+- The test files:
+    - `decision-cases.jsonl`: 30 requests with the expected verdict and reason
+    - `passage-labels.jsonl`: 20 requests with the contract passages that cover them
+    - `duplicate-pairs.jsonl`: 25 labelled pairs (12 duplicates)
+    - `ann-queries.jsonl`: 20 queries for the vector benchmark
+
+- **Hash enforcement:** Every evaluation and tuning artifact stores the SHA-256 hashes of the normalized test files and `pnpm compare` aborts if any hash differs between runs.
+- **Every report number printed by code:** `pnpm report:numbers` queries the live stores and aggregates the outputs of `pnpm evaluate`, `pnpm tune`, `pnpm compare`, and `pnpm bench:vector` into `results/summary.md`.
+
+---
 
 ## Quick start
 
